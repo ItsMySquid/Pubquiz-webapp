@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import MediaView from '../components/MediaView.vue';
+import MediaView from '../../components/MediaView.vue';
 const props = defineProps<{ question: any; revealed: boolean }>();
 const p = computed(() => props.question?.payload || {});
 const imgs = computed(() => (p.value.images?.length ? p.value.images : p.value.image ? [p.value.image] : []));

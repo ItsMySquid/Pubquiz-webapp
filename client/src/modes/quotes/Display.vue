@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import MediaView from '../components/MediaView.vue';
+import MediaView from '../../components/MediaView.vue';
 const props = defineProps<{ question: any; revealed: boolean; players: any[] }>();
 const q = computed(() => props.question?.payload || {});
 const sender = computed(() => props.question?.answer?.sender);

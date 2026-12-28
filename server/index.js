@@ -14,6 +14,7 @@ import { identify, requireUser, requireMaker, registerAuth, sameOrigin, rateLimi
 import { authorizeAdmin } from './authorization.js';
 import { registerDesignApi } from './design-api.js';
 import { openQuestion, expired, closeExpired, isSlide } from './timer.js';
+import { modes, catalog } from './modes/index.js';
 import { getQuizById, getQuizByCode, getRounds, getQuestions, getPlayers, getScores, getAnswers, scoreQuestion, publicState, currentContext, ROUND_TYPES } from './game.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -27,6 +28,7 @@ const io = new Server(server, { cors: { origin: true } });
 app.use(express.json({ limit: '5mb' }));
 app.use('/api', sameOrigin, identify);
 registerAuth(app);
+app.get('/api/modes', (req, res) => res.json(catalog(req.user)));
 app.use('/api/admin', admin, authorizeAdmin);
 
 // uploads
@@ -118,18 +120,9 @@ app.post('/api/answer', (req, res) => {
   const { round, question } = currentContext(quiz);
   if (!question) return res.status(400).json({ error: 'Geen actieve vraag' });
 
-  // ----- Top 10: beurtgebaseerd -----
-  if (round.type === 'top10') {
-    const s = quiz.settings; const g = s.top10;
-    if (!g || g.done) return res.status(400).json({ error: 'Ronde afgelopen' });
-    if (g.order[g.turn] !== p.id) return res.status(400).json({ error: 'Niet jouw beurt' });
-    const guess = String(payload?.guess ?? '').trim();
-    if (!guess) return res.status(400).json({ error: 'Leeg antwoord' });
-    if (g.pending) return res.status(400).json({ error: 'Host beoordeelt nog een gok' });
-    // gok gaat naar de host voor beoordeling
-    g.pending = { player_id: p.id, name: p.name, guess };
-    s.top10 = g;
-    setQ(quiz, { settings: JSON.stringify(s) });
+  if (modes[round.type]?.answer) {
+    const error = modes[round.type].answer({ ...modeContext(quiz), player: p, payload });
+    if (error) return res.status(400).json({ error });
     broadcast(getQuizById(quiz.id));
     return res.json({ ok: true });
   }
@@ -177,37 +170,27 @@ function act(req, res, fn) {
 const setQ = (quiz, fields) => db.prepare(`UPDATE quizzes SET ${Object.keys(fields).map(k => k + '=?').join(',')} WHERE id=?`)
   .run(...Object.values(fields), quiz.id);
 
-// Hitster: gedeelde tijdlijn initialiseren met starterkaarten, starters overslaan tijdens spel
-function initHitster(round) {
-  const qs = getQuestions(round.id);
-  const starters = qs.filter(x => x.payload.starter)
-    .map(x => ({ title: x.answer.title, artist: x.answer.artist, year: +x.answer.year, image: x.answer.image }))
-    .sort((a, b) => a.year - b.year);
-  const cfg = { ...round.config, timeline: starters, won: false };
-  db.prepare('UPDATE rounds SET config=? WHERE id=?').run(JSON.stringify(cfg), round.id);
-  round.config = cfg;
+function modeContext(quiz, round) {
+  const context = currentContext(quiz);
+  return { ...context, round: round || context.round, quiz, db, setQ, getScores, getPlayers, getQuestions, spotify };
 }
-const nextPlayable = (questions, after = -1) => questions.findIndex((x, j) => !x.payload.starter && j > after);
-
-// Top 10: beurtspel — volgorde = huidige ranglijst (eenmalig vastgelegd), 3 levens pp
-function initTop10(quiz) {
-  const s = quiz.settings;
-  if (!s.top10_order) {
-    const ranked = getScores(quiz.id).map(x => x.player_id);
-    const all = getPlayers(quiz.id).map(p => p.id);
-    s.top10_order = [...ranked, ...all.filter(id => !ranked.includes(id))];
+function initializeRound(quiz, round) {
+  modes[round.type]?.initializeRound?.(modeContext(quiz, round));
+}
+function openSlide(quiz, round, question, idx) {
+  if (!isSlide(question)) {
+    const context = { ...modeContext(quiz, round), question };
+    modes[round.type]?.initializeQuestion?.(context);
+    modes[round.type]?.onOpen?.(context);
   }
-  // gedeelde teamlevens: 3 foute gokken = verloren; beurt roteert over de ranglijst
-  s.top10 = { order: s.top10_order, lives: 3, turn: 0, found: [], won: null, done: false, last: null };
-  db.prepare('UPDATE quizzes SET settings=? WHERE id=?').run(JSON.stringify(s), quiz.id);
-  quiz.settings = s;
+  return openQuestion(quiz, round, question, idx);
 }
 
 app.post('/api/admin/session/:id/lobby', admin, (req, res) => act(req, res, q => setQ(q, { status: 'lobby', phase: 'lobby' })));
 app.post('/api/admin/session/:id/start', admin, (req, res) => act(req, res, q => {
   const { rounds } = currentContext(q);
   if (!rounds.length) return 'Geen rondes';
-  if (rounds[0].type === 'hitster') initHitster(rounds[0]);
+  initializeRound(q, rounds[0]);
   setQ(q, { status: 'live', phase: 'round_intro', round_idx: 0, question_idx: 0, question_open: 0 });
 }));
 app.post('/api/admin/session/:id/next', admin, (req, res) => act(req, res, q => {
@@ -218,32 +201,26 @@ app.post('/api/admin/session/:id/next', admin, (req, res) => act(req, res, q => 
     setQ(q, { phase, settings: JSON.stringify(q.settings) }); return;
   }
   if (q.status === 'lobby') {
-    if (round?.type === 'hitster') initHitster(round);
+    if (round) initializeRound(q, round);
     setQ(q, { status: 'live', phase: 'round_intro', question_open: 0 }); return;
   }
   if (q.phase === 'round_intro') {
-    const first = round?.type === 'hitster' ? nextPlayable(questions) : 0;
+    const first = modes[round?.type]?.nextQuestionIndex?.(questions) ?? 0;
     if (first < 0 || !questions.length) return 'Ronde heeft geen speelbare vragen';
-    if (round?.type === 'top10' && !isSlide(questions[first])) initTop10(q);
-    if (round?.type === 'hitster' && !isSlide(questions[first])) spotify.playQuestion(questions[first].answer);
-    setQ(q, openQuestion(q, round, questions[first], first)); return;
+    setQ(q, openSlide(q, round, questions[first], first)); return;
   }
-  if (q.phase === 'question' && q.question_open) { if (round?.type === 'hitster') spotify.pause(); setQ(q, { question_open: 0 }); return; }
+  if (q.phase === 'question' && q.question_open) { modes[round?.type]?.onClose?.(modeContext(q)); setQ(q, { question_open: 0 }); return; }
   if (q.phase === 'question' && !q.question_open) { scoreQuestion(q, round, question); setQ(q, { phase: 'reveal' }); return; }
   if (q.phase === 'reveal' || q.phase === 'slide') {
-    const ni = round?.type === 'hitster' ? nextPlayable(questions, q.question_idx) : q.question_idx + 1;
-    if (ni >= 0 && ni < questions.length) {
-      if (round?.type === 'top10' && !isSlide(questions[ni])) initTop10(q);
-      if (round?.type === 'hitster' && !isSlide(questions[ni])) spotify.playQuestion(questions[ni].answer);
-      setQ(q, openQuestion(q, round, questions[ni], ni));
-    }
+    const ni = modes[round?.type]?.nextQuestionIndex?.(questions, q.question_idx) ?? q.question_idx + 1;
+    if (ni >= 0 && ni < questions.length) setQ(q, openSlide(q, round, questions[ni], ni));
     else setQ(q, { phase: 'round_end', question_open: 0 });
     return;
   }
   if (q.phase === 'round_end' || q.phase === 'scoreboard') {
     const next = q.round_idx + 1;
     if (next < rounds.length) {
-      if (rounds[next].type === 'hitster') initHitster(rounds[next]);
+      initializeRound(q, rounds[next]);
       const every = q.settings.scoreboardEvery ?? 2;
       if (q.phase === 'round_end' && q.settings.showScoreboard !== false && every > 0 && next % every === 0) setQ(q, { phase: 'scoreboard' });
       else setQ(q, { phase: 'round_intro', round_idx: next, question_idx: 0 });
@@ -270,59 +247,18 @@ app.post('/api/admin/session/:id/scoreboard', admin, (req, res) => act(req, res,
   setQ(q, { phase: 'scoreboard', question_open: 0, settings: JSON.stringify(q.settings) });
 }));
 app.post('/api/admin/session/:id/finish', admin, (req, res) => act(req, res, q => setQ(q, { status: 'finished', phase: 'finished', question_open: 0 })));
-app.post('/api/admin/session/:id/reset', admin, (req, res) => act(req, res, q => {
-  db.prepare('DELETE FROM answers WHERE quiz_id=?').run(q.id);
-  db.prepare('DELETE FROM adjustments WHERE quiz_id=?').run(q.id);
-  db.prepare("UPDATE players SET timeline='[]' WHERE quiz_id=?").run(q.id);
-  for (const r of getRounds(q.id)) if (r.type === 'hitster') {
-    const cfg = { ...r.config }; delete cfg.timeline; delete cfg.won;
-    db.prepare('UPDATE rounds SET config=? WHERE id=?').run(JSON.stringify(cfg), r.id);
-  }
-  const s = { ...q.settings }; delete s.top10; delete s.top10_order;
-  db.prepare('UPDATE quizzes SET settings=? WHERE id=?').run(JSON.stringify(s), q.id);
-  setQ(q, { status: 'lobby', phase: 'lobby', round_idx: 0, question_idx: 0, question_open: 0 });
-}));
+app.post('/api/admin/session/:id/reset', admin, (_req, res) => res.status(400).json({ error: 'Start een nieuwe spelsessie; de vorige uitslag blijft bewaard' }));
 app.post('/api/admin/session/:id/goto', admin, (req, res) => act(req, res, q =>
   setQ(q, { phase: req.body.phase || q.phase, round_idx: req.body.round_idx ?? q.round_idx, question_idx: req.body.question_idx ?? q.question_idx, question_open: req.body.question_open ? 1 : 0, question_ts: req.body.question_open ? Date.now() : q.question_ts })));
-// Top 10: host beoordeelt een gok — goed = kies plek, fout = leven kwijt
-app.post('/api/admin/session/:id/top10-judge', admin, (req, res) => act(req, res, q => {
-  const g = q.settings.top10;
-  if (!g?.pending) return 'Geen open gok';
-  const { round, question } = currentContext(q);
-  if (!question || round?.type !== 'top10') return 'Geen actieve top10-vraag';
-  const { player_id, name, guess } = g.pending;
-  const record = pts => {
-    const prev = db.prepare('SELECT * FROM answers WHERE question_id=? AND player_id=?').get(question.id, player_id);
-    const guesses = [...(prev ? JSON.parse(prev.payload).guesses || [] : []), guess];
-    const score = (prev?.score ?? 0) + pts;
-    db.prepare(`INSERT INTO answers (quiz_id,question_id,player_id,payload,score) VALUES (?,?,?,?,?)
-      ON CONFLICT(question_id,player_id) DO UPDATE SET payload=excluded.payload, score=excluded.score`)
-      .run(q.id, question.id, player_id, JSON.stringify({ guesses }), score);
-  };
-  const count = question.payload.count || (question.answer.items || []).length || 10;
-  if (req.body.action === 'approve') {
-    const rank = +req.body.rank;
-    if (!rank || rank < 1 || rank > count) return 'Ongeldige plek';
-    if (g.found.some(f => f.rank === rank)) return `Plek ${rank} is al bezet`;
-    const scheme = question.payload.pointsScheme || q.settings.top10Points || [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
-    const pts = scheme[rank - 1] ?? 0;
-    g.found.push({ rank, text: guess });
-    g.last = { guess, hit: `#${rank}`, by: name };
-    record(pts);
-    if (g.found.length >= count) { g.won = true; g.done = true; }
-    else g.turn = (g.turn + 1) % g.order.length;
-  } else {
-    g.lives = Math.max(0, g.lives - 1);
-    g.last = { guess, hit: null, by: name };
-    record(0);
-    if (g.lives <= 0) { g.won = false; g.done = true; }
-    else g.turn = (g.turn + 1) % g.order.length;
-  }
-  g.pending = null;
-  if (g.done) setQ(q, { question_open: 0 });
-  q.settings.top10 = g;
-  setQ(q, { settings: JSON.stringify(q.settings) });
-}));
+function modeAction(req, res, action = req.params.action) {
+  act(req, res, quiz => {
+    const context = modeContext(quiz);
+    const handler = modes[context.round?.type]?.actions?.[action];
+    return handler ? handler({ ...context, body: req.body }) : 'Onbekende modusactie';
+  });
+}
+app.post('/api/admin/session/:id/mode/:action', admin, (req, res) => modeAction(req, res));
+app.post('/api/admin/session/:id/top10-judge', admin, (req, res) => modeAction(req, res, 'judge'));
 app.delete('/api/admin/session/:id/player/:pid', admin, (req, res) => {
   db.prepare('DELETE FROM players WHERE id=? AND quiz_id=?').run(req.params.pid, req.params.id);
   broadcast(getQuizById(req.params.id)); res.json({ ok: true });

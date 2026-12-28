@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue';
-import MediaView from '../components/MediaView.vue';
+import MediaView from '../../components/MediaView.vue';
 const props = defineProps<{ question: any; people: string[]; locked: boolean; submitted: boolean; onSubmit: (p: any) => void }>();
 const pick = ref<string | null>(null);
 watch(() => props.question?.id, () => pick.value = null);

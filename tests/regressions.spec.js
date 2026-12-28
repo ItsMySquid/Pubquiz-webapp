@@ -6,7 +6,7 @@ test('bug 1: Top 10 renders found slots while playing and all answers after reve
   await page.goto('/');
   await page.evaluate(async () => {
     const { createApp, h, reactive } = await import('/node_modules/.vite/deps/vue.js');
-    const { default: Top10 } = await import('/src/rounds/DispTop10.vue');
+    const { default: Top10 } = await import('/src/modes/top10/Display.vue');
     const props = reactive({
       question: { payload: { title: 'Test top tien', count: 2 }, answer: { items: [{ rank: 1, text: 'Eerste' }, { rank: 2, text: 'Tweede' }] } },
       revealed: false,

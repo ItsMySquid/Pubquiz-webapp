@@ -1,4 +1,5 @@
 import db from './db.js';
+import { modes, canAddMode, validateQuiz } from './modes/index.js';
 import { fullDesign, getDesign, designRounds, designQuestions, createGameSession, copyRounds, transaction } from './designs.js';
 import { ROUND_TYPES, getQuizById, getScores, getPlayers, getAnswers, currentContext, publicState } from './game.js';
 
@@ -32,15 +33,18 @@ export function registerDesignApi(app, broadcast) {
     res.json({ id });
   });
   app.get('/api/admin/quiz/:id/sessions', (req, res) => res.json(db.prepare('SELECT id,code,title,status,created_at FROM quizzes WHERE design_id=? ORDER BY id DESC').all(req.params.id).map(s => ({ ...s, scores: getScores(s.id) }))));
+  app.get('/api/admin/quiz/:id/validation', (req, res) => res.json(validateQuiz(fullDesign(req.params.id))));
   app.post('/api/admin/quiz/:id/sessions', (req, res) => {
     const quiz = fullDesign(req.params.id);
-    if (!quiz.rounds.length || quiz.rounds.some(r => !r.questions.length)) return res.status(400).json({ error: 'Voeg aan elke ronde minstens één dia toe' });
+    const issues = validateQuiz(quiz);
+    if (issues.length) return res.status(400).json({ error: 'Vul de onvolledige vragen aan voordat je start', issues });
+    if (quiz.rounds.some(r => !canAddMode(modes[r.type], req.user))) return res.status(403).json({ error: 'Een spelmodus is niet beschikbaar voor dit account' });
     res.json(createGameSession(quiz));
   });
   app.post('/api/admin/quiz/:id/rounds', (req, res) => {
     const { type, title, config = {} } = req.body;
     if (!ROUND_TYPES.includes(type) || !validTimer(config.timerSeconds)) return res.status(400).json({ error: 'Ongeldige modus of timer' });
-    if (type !== 'general' && req.user.role !== 'maker') return res.status(403).json({ error: 'Deze spelmodus is alleen voor makers beschikbaar' });
+    if (!canAddMode(modes[type], req.user)) return res.status(403).json({ error: 'Deze spelmodus is niet beschikbaar voor dit account' });
     const idx = designRounds(req.params.id).length;
     const result = db.prepare('INSERT INTO quiz_rounds (quiz_id,idx,type,title,config) VALUES (?,?,?,?,?)').run(req.params.id, idx, type, title || type, json(config));
     res.json({ id: result.lastInsertRowid });

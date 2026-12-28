@@ -1,11 +1,12 @@
 import db from './db.js';
 import { getQuizById } from './game.js';
+import { modes } from './modes/index.js';
 
 export const isSlide = question => question?.payload?.kind === 'slide';
 export function openQuestion(quiz, round, question, idx) {
   const now = Date.now();
   const seconds = Number(question.payload.timerSeconds ?? round.config.timerSeconds ?? quiz.settings.timerSeconds ?? 30);
-  const timed = !isSlide(question) && round.type !== 'top10' && seconds > 0;
+  const timed = !isSlide(question) && modes[round.type]?.timerAllowed !== false && seconds > 0;
   return {
     phase: isSlide(question) ? 'slide' : 'question',
     question_idx: idx,

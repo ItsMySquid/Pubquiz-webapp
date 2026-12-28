@@ -3,7 +3,7 @@ import { reactive, watch } from 'vue';
 import MediaInput from './MediaInput.vue';
 
 const props = defineProps<{ type: string; modelValue: { payload: any; answer: any }; players?: any[]; people?: string[] }>();
-const emit = defineEmits<{ save: [{ payload: any; answer: any }]; delete: [] }>();
+const emit = defineEmits<{ save: [{ payload: any; answer: any }]; change: [{ payload: any; answer: any }]; delete: [] }>();
 const p = reactive<any>({}); const a = reactive<any>({});
 let loaded = false;
 watch(() => props.modelValue, v => {
@@ -16,6 +16,11 @@ watch(() => props.modelValue, v => {
   if (props.type === 'funda') { if (!p.images) p.images = []; if (!p.options) p.options = ['', '', '', '']; }
   loaded = true;
 }, { immediate: true, deep: true });
+
+watch([p, a], () => {
+  const value = JSON.parse(JSON.stringify({ payload: p, answer: a }));
+  if (loaded && JSON.stringify(value) !== JSON.stringify({ payload: props.modelValue.payload, answer: props.modelValue.answer })) emit('change', value);
+}, { deep: true });
 
 const aliasesStr = (arr?: string[]) => (arr || []).join(', ');
 </script>

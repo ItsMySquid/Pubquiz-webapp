@@ -53,7 +53,7 @@ const request = (url, method = 'GET', body) => fetch(base + url, {
 });
 
 test('bug 2: numeric and exponent-like codes never resolve as ids; TEST00 remains valid', async () => {
-  for (const code of ['482913', '12E345', 'TEST00']) {
+  for (const code of ['482913', '12E345', 'OLD000']) {
     const { lastInsertRowid: id } = db.prepare('INSERT INTO quizzes (code,title) VALUES (?,?)').run(code, code);
     db.prepare('INSERT INTO quiz_designs (id,title) VALUES (?,?)').run(id, code);
     db.prepare('UPDATE quizzes SET design_id=? WHERE id=?').run(id, id);
@@ -78,7 +78,7 @@ test('bug 2: numeric and exponent-like codes never resolve as ids; TEST00 remain
 });
 
 test('bug 3: editing a question without idx preserves its ordering', async () => {
-  const quiz = game.getQuizByCode('TEST00');
+  const quiz = game.getQuizByCode('OLD000');
   const { lastInsertRowid: round } = db.prepare('INSERT INTO quiz_rounds (quiz_id,idx,type,title) VALUES (?,0,?,?)').run(quiz.design_id, 'general', 'Test');
   const insert = db.prepare('INSERT INTO quiz_questions (round_id,idx) VALUES (?,?)');
   insert.run(round, 0);
@@ -127,7 +127,7 @@ test('rights: every quiz, round, question, answer and player management route re
   ownerQuiz = await (await call(accountA.cookie, '/api/admin/quizzes', 'POST', { title: 'Van A' })).json();
   const q = ownerQuiz.id;
   const r = (await (await call(accountA.cookie, `/api/admin/quiz/${q}/rounds`, 'POST', { type: 'general', title: 'Kennis' })).json()).id;
-  const x = (await (await call(accountA.cookie, `/api/admin/round/${r}/questions`, 'POST', { payload: { text: 'Test' }, answer: { text: 'Ja' } })).json()).id;
+  const x = (await (await call(accountA.cookie, `/api/admin/round/${r}/questions`, 'POST', { payload: { kind: 'open', text: 'Test' }, answer: { text: 'Ja' } })).json()).id;
   const session = await (await call(accountA.cookie, `/api/admin/quiz/${q}/sessions`, 'POST', {})).json();
   ownerQuiz.session = session.id;
   ownerQuiz.code = session.code;
@@ -155,7 +155,7 @@ test('rights: every quiz, round, question, answer and player management route re
 });
 
 test('roles: only makers can edit ownerless quizzes, add test modes and access Spotify', async () => {
-  assert.equal((await call(accountA.cookie, '/api/admin/quiz/' + game.getQuizByCode('TEST00').id)).status, 404);
+  assert.equal((await call(accountA.cookie, '/api/admin/quiz/' + game.getQuizByCode('OLD000').id)).status, 404);
   for (const type of ['funda', 'hitster', 'quotes', 'moments', 'top10']) {
     assert.equal((await call(accountA.cookie, `/api/admin/quiz/${ownerQuiz.id}/rounds`, 'POST', { type })).status, 403);
   }
@@ -163,7 +163,7 @@ test('roles: only makers can edit ownerless quizzes, add test modes and access S
     assert.equal((await call(accountA.cookie, url, method, method === 'POST' ? {} : undefined)).status, 403, url);
   }
   db.prepare("UPDATE users SET role='maker' WHERE id=?").run(accountB.user.id);
-  assert.equal((await call(accountB.cookie, '/api/admin/quiz/' + game.getQuizByCode('TEST00').id)).status, 200);
+  assert.equal((await call(accountB.cookie, '/api/admin/quiz/' + game.getQuizByCode('OLD000').id)).status, 200);
   assert.equal((await call(accountB.cookie, '/api/admin/quiz/' + ownerQuiz.id)).status, 404);
   const own = await (await call(accountB.cookie, '/api/admin/quizzes', 'POST', { title: 'Maker' })).json();
   for (const type of ['funda', 'hitster', 'quotes', 'moments', 'top10']) assert.equal((await call(accountB.cookie, `/api/admin/quiz/${own.id}/rounds`, 'POST', { type })).status, 200);
@@ -197,7 +197,7 @@ test('migrations: upgrading an existing database twice preserves legacy data', a
   const legacyDir = await mkdtemp(path.join(tmpdir(), 'pubquiz-legacy-'));
   const file = path.join(legacyDir, 'pubquiz.db');
   let legacy = new DatabaseSync(file);
-  legacy.exec("CREATE TABLE quizzes (id INTEGER PRIMARY KEY, code TEXT UNIQUE NOT NULL, title TEXT NOT NULL, status TEXT DEFAULT 'draft', phase TEXT DEFAULT 'lobby', round_idx INTEGER DEFAULT 0, question_idx INTEGER DEFAULT 0, question_open INTEGER DEFAULT 0, settings TEXT DEFAULT '{}', created_at TEXT DEFAULT CURRENT_TIMESTAMP); INSERT INTO quizzes (id,code,title) VALUES (42,'TEST00','Bewaard')");
+  legacy.exec("CREATE TABLE quizzes (id INTEGER PRIMARY KEY, code TEXT UNIQUE NOT NULL, title TEXT NOT NULL, status TEXT DEFAULT 'draft', phase TEXT DEFAULT 'lobby', round_idx INTEGER DEFAULT 0, question_idx INTEGER DEFAULT 0, question_open INTEGER DEFAULT 0, settings TEXT DEFAULT '{}', created_at TEXT DEFAULT CURRENT_TIMESTAMP); INSERT INTO quizzes (id,code,title) VALUES (42,'OLD000','Bewaard')");
   legacy.close();
   try {
     for (let i = 0; i < 2; i++) execFileSync(process.execPath, ['--input-type=module', '-e', "import db from './db.js'; db.close();"], { cwd: import.meta.dirname, env: { ...process.env, DATA_DIR: legacyDir } });
@@ -216,7 +216,7 @@ test('maker CLI and export: ordinary user quizzes are never exported', async () 
   const target = path.join(dir, 'export.json');
   execFileSync(process.execPath, ['export.mjs', target], { cwd: import.meta.dirname, env: { ...process.env, DATA_DIR: dir } });
   const exported = JSON.parse(await readFile(target, 'utf8'));
-  assert.ok(exported.some(q => q.code === 'TEST00'));
+  assert.ok(exported.some(q => q.code === 'OLD000'));
   assert.ok(exported.some(q => q.title === 'Maker'));
   assert.ok(!exported.some(q => q.title === 'Van A'));
 });
@@ -367,6 +367,114 @@ test('acceptance 12: sixty concurrent players join and answer without loss', asy
   latencies.sort((a, b) => a - b);
   assert.equal((await playerState(session)).answer_count, 60);
   t.diagnostic(`60 gelijktijdige deelnemers: meedoen totaal ${joinMs.toFixed(1)} ms; antwoorden mediaan ${latencies[30].toFixed(1)} ms, p95 ${latencies[56].toFixed(1)} ms, maximum ${latencies[59].toFixed(1)} ms (lokale HTTP-test)`);
+});
+
+test('acceptance 10 and legacy e2e: TEST00 imports and plays all six modes using host-judged Top 10', async () => {
+  const { importData } = await import('./import.mjs');
+  assert.equal(importData(), true);
+  const session = game.getQuizByCode('TEST00');
+  assert.ok(session);
+  const players = [];
+  for (const name of ['Import A', 'Import B', 'Import C']) players.push(await (await call(null, '/api/join', 'POST', { code: 'TEST00', name })).json());
+  const act = async (action, body = {}) => {
+    const response = await request(`/api/admin/session/${session.id}/${action}`, 'POST', body);
+    assert.equal(response.status, 200, action + ': ' + await response.text());
+  };
+  await act('start');
+  const played = new Set();
+  for (let guard = 0; guard < 250; guard++) {
+    const quiz = game.getQuizById(session.id);
+    if (quiz.status === 'finished') break;
+    const { round, question } = game.currentContext(quiz);
+    if (quiz.phase === 'question' && quiz.question_open) {
+      played.add(round.type);
+      const a = question.answer;
+      if (round.type === 'top10') {
+        const g = quiz.settings.top10;
+        const rank = (a.items || []).find(item => !g.found.some(f => f.rank === item.rank)).rank;
+        const player = players.find(p => p.player_id === g.order[g.turn]);
+        assert.equal((await call(null, '/api/answer', 'POST', { token: player.token, payload: { guess: 'Gok ' + rank } })).status, 200);
+        assert.equal((await call(null, '/api/answer', 'POST', { token: player.token, payload: { guess: 'Tweede gok' } })).status, 400);
+        await act('mode/judge', { action: 'approve', rank });
+        continue;
+      }
+      let payload;
+      if (round.type === 'general') payload = question.payload.kind === 'mc' ? { choice: a.choice } : { text: a.text };
+      if (round.type === 'funda') payload = question.payload.options ? { choice: a.choice } : { amount: a.price };
+      if (round.type === 'quotes') payload = { sender: a.sender };
+      if (round.type === 'moments') payload = { choice: 0 };
+      if (round.type === 'hitster') {
+        const timeline = round.config.timeline || [];
+        const position = timeline.findIndex(card => card.year >= +a.year);
+        payload = { position: position < 0 ? timeline.length : position };
+      }
+      for (const player of players) assert.equal((await call(null, '/api/answer', 'POST', { token: player.token, payload })).status, 200);
+    }
+    await act('next');
+  }
+  assert.equal(game.getQuizById(session.id).status, 'finished');
+  assert.equal(played.size, 6);
+  assert.ok(game.getScores(session.id).every(p => p.score > 0));
+  const before = game.getScores(session.id);
+  importData();
+  assert.deepEqual(game.getScores(session.id), before);
+});
+
+async function makerGame(type, questions) {
+  const quiz = await (await request('/api/admin/quizzes', 'POST', { title: 'Legacy ' + type, settings: { timerSeconds: 0 } })).json();
+  const round = await (await request(`/api/admin/quiz/${quiz.id}/rounds`, 'POST', { type })).json();
+  for (const question of questions) await request(`/api/admin/round/${round.id}/questions`, 'POST', question);
+  const session = await (await request(`/api/admin/quiz/${quiz.id}/sessions`, 'POST', {})).json();
+  const players = [];
+  for (const name of ['A', 'B', 'C']) players.push(await (await call(null, '/api/join', 'POST', { code: session.code, name })).json());
+  const act = (action, body = {}) => request(`/api/admin/session/${session.id}/${action}`, 'POST', body);
+  await act('start'); await act('next');
+  return { session, players, act };
+}
+
+test('legacy e2e_h and e2e_m: starter cards, playable numbering and majority including abstentions', async () => {
+  const { session, players, act } = await makerGame('hitster', [
+    { payload: { starter: true }, answer: { title: 'Oud', artist: 'X', year: 1980 } },
+    { payload: { starter: true }, answer: { title: 'Ouder', artist: 'X', year: 1990 } },
+    { payload: {}, answer: { title: 'Nieuw', artist: 'Y', year: 1985 } },
+    { payload: { kind: 'slide', title: 'Pauze' }, answer: {} },
+    { payload: {}, answer: { title: 'Nieuwer', artist: 'Y', year: 2000 } },
+  ]);
+  let state = await playerState(session);
+  assert.equal(state.question_count, 2);
+  assert.equal(state.question_num, 1);
+  assert.equal(state.question_idx, 2);
+  await call(null, '/api/answer', 'POST', { token: players[0].token, payload: { position: 1 } });
+  await call(null, '/api/answer', 'POST', { token: players[1].token, payload: { position: 3 } });
+  await act('next'); await act('next');
+  assert.equal((await playerState(session)).timeline.length, 2);
+  await act('next');
+  assert.equal((await playerState(session)).phase, 'slide');
+  await act('next');
+  state = await playerState(session);
+  assert.equal(state.question_num, 2);
+  for (const player of players.slice(0, 2)) await call(null, '/api/answer', 'POST', { token: player.token, payload: { position: 2 } });
+  await act('next'); await act('next');
+  state = await playerState(session);
+  assert.deepEqual(state.timeline.map(c => c.year), [1980, 1990, 2000]);
+});
+
+test('legacy e2e_j/e2e_t/e2e_t2: pending guesses, turn checks and three host rejections lose together', async () => {
+  const { session, players, act } = await makerGame('top10', [{ payload: { title: 'Lijst', count: 3 }, answer: { items: [{ rank: 1, text: 'een' }, { rank: 2, text: 'twee' }, { rank: 3, text: 'drie' }] } }]);
+  for (let i = 0; i < 3; i++) {
+    const state = await playerState(session);
+    const player = players.find(p => p.player_id === state.top10.turn_player_id);
+    const other = players.find(p => p.player_id !== player.player_id);
+    assert.equal((await call(null, '/api/answer', 'POST', { token: other.token, payload: { guess: 'uit beurt' } })).status, 400);
+    assert.equal((await call(null, '/api/answer', 'POST', { token: player.token, payload: { guess: 'fout' } })).status, 200);
+    assert.equal((await call(null, '/api/answer', 'POST', { token: player.token, payload: { guess: 'nogmaals' } })).status, 400);
+    assert.equal((await act('mode/judge', { action: 'reject' })).status, 200);
+  }
+  const state = await playerState(session);
+  assert.equal(state.top10.lives, 0);
+  assert.equal(state.top10.done, true);
+  assert.equal(state.top10.won, false);
+  assert.equal(state.question_open, false);
 });
 
 test('rate limits: registration and login attempts are bounded', async () => {

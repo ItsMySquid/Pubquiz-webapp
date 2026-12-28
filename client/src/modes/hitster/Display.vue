@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import HitsterCard from '../components/HitsterCard.vue';
+import HitsterCard from '../../components/HitsterCard.vue';
 
 const props = defineProps<{ question: any; revealed: boolean; timeline?: any[]; target?: number; won?: boolean }>();
 const a = computed(() => props.question?.answer || {});

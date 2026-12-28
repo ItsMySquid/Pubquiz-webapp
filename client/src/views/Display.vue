@@ -5,17 +5,11 @@ import QRCode from 'qrcode';
 import { connect, state } from '../socket';
 import Scoreboard from '../components/Scoreboard.vue';
 import RoundIntro from '../components/RoundIntro.vue';
-import DispGeneral from '../rounds/DispGeneral.vue';
-import DispFunda from '../rounds/DispFunda.vue';
-import DispHitster from '../rounds/DispHitster.vue';
-import DispQuotes from '../rounds/DispQuotes.vue';
-import DispMoments from '../rounds/DispMoments.vue';
-import DispTop10 from '../rounds/DispTop10.vue';
+import { displayComponents as comps } from '../modes';
 
 const route = useRoute();
 const base = ref(location.origin);
 const qr = ref('');
-const comps: Record<string, any> = { general: DispGeneral, funda: DispFunda, hitster: DispHitster, quotes: DispQuotes, moments: DispMoments, top10: DispTop10 };
 
 onMounted(async () => {
   const code = route.params.code as string;

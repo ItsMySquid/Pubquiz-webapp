@@ -5,16 +5,10 @@ import { connect, leave, state, connected } from '../socket';
 import { api } from '../api';
 import Scoreboard from '../components/Scoreboard.vue';
 import RoundIntro from '../components/RoundIntro.vue';
-import PlayGeneral from '../rounds/PlayGeneral.vue';
-import PlayFunda from '../rounds/PlayFunda.vue';
-import PlayHitster from '../rounds/PlayHitster.vue';
-import PlayQuotes from '../rounds/PlayQuotes.vue';
-import PlayMoments from '../rounds/PlayMoments.vue';
-import PlayTop10 from '../rounds/PlayTop10.vue';
+import { phoneComponents as roundComps } from '../modes';
 
 const route = useRoute(); const router = useRouter();
 const session = ref<any>(null); const err = ref('');
-const roundComps: Record<string, any> = { general: PlayGeneral, funda: PlayFunda, hitster: PlayHitster, quotes: PlayQuotes, moments: PlayMoments, top10: PlayTop10 };
 
 onMounted(async () => {
   const code = route.params.code as string;
