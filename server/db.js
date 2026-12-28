@@ -10,6 +10,18 @@ const db = new DatabaseSync(path.join(dataDir, 'pubquiz.db'));
 db.exec('PRAGMA journal_mode = WAL');
 db.exec('PRAGMA foreign_keys = ON');
 
+db.exec('CREATE TABLE IF NOT EXISTS migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+function migrate(version, up) {
+  if (db.prepare('SELECT 1 FROM migrations WHERE version=?').get(version)) return;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    up();
+    db.prepare('INSERT INTO migrations (version) VALUES (?)').run(version);
+    db.exec('COMMIT');
+  } catch (error) { db.exec('ROLLBACK'); throw error; }
+}
+
+migrate(1, () => {
 db.exec(`
 CREATE TABLE IF NOT EXISTS quizzes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -64,5 +76,25 @@ CREATE TABLE IF NOT EXISTS adjustments (
 );
 `);
 try { db.exec('ALTER TABLE quizzes ADD COLUMN question_ts INTEGER NOT NULL DEFAULT 0'); } catch { /* kolom bestaat al */ }
+});
+
+migrate(2, () => db.exec(`
+  CREATE TABLE users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'gebruiker' CHECK(role IN ('gebruiker','maker')),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE auth_sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+  );
+  CREATE INDEX auth_sessions_user ON auth_sessions(user_id);
+  ALTER TABLE quizzes ADD COLUMN owner_id INTEGER REFERENCES users(id);
+  CREATE INDEX quizzes_owner ON quizzes(owner_id);
+`));
 
 export default db;

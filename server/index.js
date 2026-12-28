@@ -2,6 +2,7 @@ import express from 'express';
 import http from 'http';
 import { Server } from 'socket.io';
 import multer from 'multer';
+import { fileTypeFromFile } from 'file-type';
 import crypto from 'crypto';
 import path from 'path';
 import fs from 'fs';
@@ -9,28 +10,35 @@ import os from 'os';
 import { fileURLToPath } from 'url';
 import db from './db.js';
 import * as spotify from './spotify.js';
+import { identify, requireUser, requireMaker, registerAuth, sameOrigin, rateLimit } from './auth.js';
+import { authorizeAdmin } from './authorization.js';
 import { getQuizById, getQuizByCode, getRounds, getQuestions, getPlayers, getScores, getAnswers, scoreQuestion, publicState, currentContext, ROUND_TYPES } from './game.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
-const ADMIN_KEY = process.env.ADMIN_KEY || 'pubquiz-admin';
+const admin = requireUser;
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: true } });
 
 app.use(express.json({ limit: '5mb' }));
+app.use('/api', sameOrigin, identify);
+registerAuth(app);
+app.use('/api/admin', admin, authorizeAdmin);
 
 // uploads
-const upDir = path.join(__dirname, 'uploads');
+const dataDir = process.env.DATA_DIR || __dirname;
+const upDir = path.join(dataDir, 'uploads');
+const incomingDir = path.join(dataDir, 'incoming');
 fs.mkdirSync(upDir, { recursive: true });
+fs.mkdirSync(incomingDir, { recursive: true });
 const upload = multer({ storage: multer.diskStorage({
-  destination: upDir,
-  filename: (_req, f, cb) => cb(null, Date.now() + '-' + crypto.randomBytes(4).toString('hex') + path.extname(f.originalname)),
-}), limits: { fileSize: 200 * 1024 * 1024 } });
-app.use('/uploads', express.static(upDir));
+  destination: incomingDir,
+  filename: (_req, _f, cb) => cb(null, crypto.randomBytes(24).toString('hex')),
+}), limits: { fileSize: 100 * 1024 * 1024, files: 1, fields: 0, parts: 1 } });
+app.use('/uploads', (_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); }, express.static(upDir));
 
-const admin = (req, res, next) => req.headers['x-admin-key'] === ADMIN_KEY ? next() : res.status(401).json({ error: 'Unauthorized' });
 const code = () => {
   const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ';
   let c;
@@ -59,16 +67,16 @@ app.post('/api/admin/spotify/config', admin, (req, res) => { spotify.setClientId
 app.post('/api/admin/spotify/device', admin, (req, res) => { spotify.setDevice(req.body.device_id, req.body.name); res.json({ ok: true }); });
 app.post('/api/admin/spotify/pause', admin, async (_req, res) => { await spotify.pause(); res.json({ ok: true }); });
 app.delete('/api/admin/spotify', admin, (_req, res) => { spotify.disconnect(); res.json({ ok: true }); });
-app.get('/api/spotify/auth', (req, res) => {
+app.get('/api/spotify/auth', admin, requireMaker, (req, res) => {
   const redirect = `${req.protocol}://${req.get('host')}/api/spotify/callback`;
-  const url = spotify.authUrl(redirect) + '&state=' + encodeURIComponent(req.query.quiz || '');
+  const url = spotify.authUrl(redirect, req.user.id, /^\d+$/.test(String(req.query.quiz)) ? req.query.quiz : '');
   res.redirect(url);
 });
-app.get('/api/spotify/callback', async (req, res) => {
+app.get('/api/spotify/callback', admin, requireMaker, async (req, res) => {
   try {
     const redirect = `${req.protocol}://${req.get('host')}/api/spotify/callback`;
-    await spotify.handleCallback(String(req.query.code), redirect);
-    res.redirect('/admin/quiz/' + (req.query.state || ''));
+    const quizId = await spotify.handleCallback(String(req.query.code), redirect, String(req.query.state), req.user.id);
+    res.redirect(quizId ? '/admin/quiz/' + quizId : '/admin');
   } catch (e) { res.status(500).send('Spotify koppelen mislukt: ' + e.message); }
 });
 
@@ -77,14 +85,14 @@ app.get('/api/host', (_req, res) => {
   const lan = ifs.find(i => i.family === 'IPv4' && !i.internal);
   res.json({ url: `http://${lan ? lan.address : 'localhost'}:${PORT}` });
 });
-app.post('/api/join', (req, res) => {
+app.post('/api/join', rateLimit(240, 60 * 1000), (req, res) => {
   const { code: c, name } = req.body || {};
   const quiz = getQuizByCode(c);
   if (!quiz) return res.status(404).json({ error: 'Quiz niet gevonden' });
   if (quiz.status === 'finished') return res.status(400).json({ error: 'Quiz is afgelopen' });
-  if (!name || !name.trim()) return res.status(400).json({ error: 'Naam verplicht' });
-  const dup = db.prepare('SELECT * FROM players WHERE quiz_id=? AND name=?').get(quiz.id, name.trim());
-  if (dup) return res.json({ token: dup.token, player_id: dup.id, name: dup.name, code: quiz.code });
+  if (typeof name !== 'string' || !name.trim() || name.trim().length > 80) return res.status(400).json({ error: 'Gebruik een naam van 1 tot 80 tekens' });
+  const dup = db.prepare('SELECT id FROM players WHERE quiz_id=? AND name=? COLLATE NOCASE').get(quiz.id, name.trim());
+  if (dup) return res.status(409).json({ error: 'Deze naam is al in gebruik. Kies een andere naam of verbind opnieuw met je eigen toestel.' });
   const token = crypto.randomBytes(16).toString('hex');
   const r = db.prepare('INSERT INTO players (quiz_id,name,token) VALUES (?,?,?)').run(quiz.id, name.trim(), token);
   broadcast(quiz);
@@ -136,16 +144,34 @@ app.post('/api/answer', (req, res) => {
 });
 
 // ---------- Admin API ----------
-app.post('/api/upload', admin, upload.single('file'), (req, res) => res.json({ url: '/uploads/' + req.file.filename }));
+app.post('/api/upload', admin, upload.single('file'), async (req, res, next) => {
+  if (!req.file) return res.status(400).json({ error: 'Kies een bestand' });
+  try {
+    const type = await fileTypeFromFile(req.file.path);
+    const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime'];
+    const valid = type && allowed.includes(type.mime);
+    const tooLarge = valid && type.mime.startsWith('image/') && req.file.size > 10 * 1024 * 1024;
+    if (!valid || tooLarge) {
+      await fs.promises.unlink(req.file.path);
+      return res.status(tooLarge ? 413 : 415).json({ error: tooLarge ? 'Afbeeldingen mogen maximaal 10 MB zijn' : 'Gebruik een gangbare afbeelding of video; SVG en HTML zijn niet toegestaan' });
+    }
+    const filename = req.file.filename + '.' + type.ext;
+    await fs.promises.rename(req.file.path, path.join(upDir, filename));
+    res.json({ url: '/uploads/' + filename });
+  } catch (error) {
+    await fs.promises.unlink(req.file.path).catch(() => {});
+    next(error);
+  }
+});
 
-app.get('/api/admin/quizzes', admin, (_req, res) => {
-  res.json(db.prepare('SELECT id,code,title,status,created_at FROM quizzes ORDER BY id DESC').all());
+app.get('/api/admin/quizzes', admin, (req, res) => {
+  res.json(db.prepare('SELECT id,code,title,status,created_at FROM quizzes WHERE owner_id=? OR (owner_id IS NULL AND ?=?) ORDER BY id DESC').all(req.user.id, req.user.role, 'maker'));
 });
 
 app.post('/api/admin/quizzes', admin, (req, res) => {
   const c = code();
-  const r = db.prepare(`INSERT INTO quizzes (code,title,settings) VALUES (?,?,?)`)
-    .run(c, req.body.title || 'Pubquiz', JSON.stringify(req.body.settings || { scoreboardEvery: 2 }));
+  const r = db.prepare(`INSERT INTO quizzes (code,title,settings,owner_id) VALUES (?,?,?,?)`)
+    .run(c, req.body.title || 'Pubquiz', JSON.stringify(req.body.settings || { scoreboardEvery: 2 }), req.user.id);
   res.json({ id: r.lastInsertRowid, code: c });
 });
 
@@ -167,6 +193,7 @@ app.put('/api/admin/quiz/:id', admin, (req, res) => {
 app.post('/api/admin/quiz/:id/rounds', admin, (req, res) => {
   const { type, title, config } = req.body || {};
   if (!ROUND_TYPES.includes(type)) return res.status(400).json({ error: 'Ongeldig type' });
+  if (type !== 'general' && req.user.role !== 'maker') return res.status(403).json({ error: 'Deze spelmodus is alleen voor makers beschikbaar' });
   const max = db.prepare('SELECT COALESCE(MAX(idx),-1) m FROM rounds WHERE quiz_id=?').get(req.params.id).m;
   const r = db.prepare('INSERT INTO rounds (quiz_id,idx,type,title,config) VALUES (?,?,?,?,?)')
     .run(req.params.id, max + 1, type, title || type, JSON.stringify(config || {}));
@@ -392,5 +419,11 @@ if (fs.existsSync(dist)) {
   app.use(express.static(dist));
   app.get(/^\/(?!api|uploads|socket\.io).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
 }
+
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Niet gevonden' }));
+app.use((error, _req, res, _next) => {
+  const status = error instanceof multer.MulterError ? 413 : error.status === 400 ? 400 : 500;
+  res.status(status).json({ error: status === 413 ? 'Upload te groot of ongeldig; maximaal 10 MB per afbeelding en 100 MB per video' : status === 400 ? 'Ongeldig verzoek' : 'Er is iets misgegaan op de server' });
+});
 
 server.listen(PORT, () => console.log(`Pubquiz server op http://localhost:${server.address().port}`));

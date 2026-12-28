@@ -12,6 +12,8 @@ export function importData(file_ = file) {
   if (!fs.existsSync(file_)) return false;
   const quizzes = JSON.parse(fs.readFileSync(file_, 'utf8'));
   for (const q of quizzes) {
+    const existing = db.prepare('SELECT q.owner_id,u.role FROM quizzes q LEFT JOIN users u ON u.id=q.owner_id WHERE q.code=?').get(q.code);
+    if (existing?.owner_id && existing.role !== 'maker') throw new Error('Een quiz van een gebruiker wordt nooit overschreven door import');
     db.prepare('DELETE FROM quizzes WHERE code = ?').run(q.code);
     const { lastInsertRowid: qid } = db.prepare(
       'INSERT INTO quizzes (code, title, status, settings) VALUES (?, ?, ?, ?)'

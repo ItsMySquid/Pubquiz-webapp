@@ -4,13 +4,13 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const FILE = path.join(__dirname, 'spotify.json');
+const FILE = path.join(process.env.DATA_DIR || __dirname, 'spotify.json');
 
 let store = {};
 try { store = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { store = {}; }
 const save = () => fs.writeFileSync(FILE, JSON.stringify(store, null, 2));
 
-let pendingVerifier = null;
+const pending = new Map();
 
 export function configured() { return !!store.client_id; }
 export function connected() { return !!store.refresh_token; }
@@ -22,11 +22,14 @@ export function status() {
 export function setClientId(id) { store.client_id = id; delete store.refresh_token; save(); }
 
 const b64url = b => b.toString('base64url');
-export function authUrl(redirectUri) {
-  pendingVerifier = crypto.randomBytes(48).toString('base64url');
-  const challenge = crypto.createHash('sha256').update(pendingVerifier).digest('base64url');
+export function authUrl(redirectUri, userId, quizId) {
+  for (const [key, value] of pending) if (value.expires < Date.now()) pending.delete(key);
+  const verifier = crypto.randomBytes(48).toString('base64url');
+  const state = crypto.randomBytes(32).toString('base64url');
+  pending.set(state, { verifier, userId, quizId, expires: Date.now() + 10 * 60 * 1000 });
+  const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
   const p = new URLSearchParams({
-    client_id: store.client_id, response_type: 'code', redirect_uri: redirectUri,
+    client_id: store.client_id, response_type: 'code', redirect_uri: redirectUri, state,
     code_challenge_method: 'S256', code_challenge: challenge,
     scope: 'user-read-playback-state user-modify-playback-state streaming user-read-email',
   });
@@ -45,10 +48,12 @@ async function tokenReq(body) {
   save();
 }
 
-export async function handleCallback(code, redirectUri) {
-  if (!pendingVerifier) throw new Error('Geen auth-sessie');
-  await tokenReq({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: store.client_id, code_verifier: pendingVerifier });
-  pendingVerifier = null;
+export async function handleCallback(code, redirectUri, state, userId) {
+  const session = pending.get(state);
+  if (!session || session.userId !== userId || session.expires < Date.now()) throw new Error('Geen geldige auth-sessie');
+  pending.delete(state);
+  await tokenReq({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: store.client_id, code_verifier: session.verifier });
+  return session.quizId;
 }
 
 async function token() {

@@ -10,7 +10,11 @@
     "start": "npm --prefix server start",
     "test": "node --test server/*.test.mjs && playwright test",
     "test:server": "node --test server/*.test.mjs",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "maker": "node server/account.mjs maker",
+    "wachtwoord": "node server/account.mjs wachtwoord",
+    "export": "node server/export.mjs",
+    "import": "node server/import.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1"
