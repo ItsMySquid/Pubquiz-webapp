@@ -4,7 +4,15 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const FILE = path.join(process.env.DATA_DIR || __dirname, 'spotify.json');
+const clients = new Map();
+export function forUser(userId) {
+  const id = userId === null ? 'local' : String(userId);
+  if (id !== 'local' && !/^[1-9]\d*$/.test(id)) throw new Error('Onbekende maker');
+  if (!clients.has(id)) clients.set(id, createClient(id));
+  return clients.get(id);
+}
+function createClient(id) {
+const FILE = path.join(process.env.DATA_DIR || __dirname, `spotify-${id}.json`);
 
 let store = {};
 try { store = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { store = {}; }
@@ -12,17 +20,17 @@ const save = () => fs.writeFileSync(FILE, JSON.stringify(store, null, 2));
 
 const pending = new Map();
 
-export function configured() { return !!store.client_id; }
-export function connected() { return !!store.refresh_token; }
+function configured() { return !!store.client_id; }
+function connected() { return !!store.refresh_token; }
 
-export function status() {
+function status() {
   return { configured: configured(), connected: connected(), device_id: store.device_id || null, device_name: store.device_name || null };
 }
 
-export function setClientId(id) { store.client_id = id; delete store.refresh_token; save(); }
+function setClientId(id) { store.client_id = id; delete store.refresh_token; save(); }
 
 const b64url = b => b.toString('base64url');
-export function authUrl(redirectUri, userId, quizId) {
+function authUrl(redirectUri, userId, quizId) {
   for (const [key, value] of pending) if (value.expires < Date.now()) pending.delete(key);
   const verifier = crypto.randomBytes(48).toString('base64url');
   const state = crypto.randomBytes(32).toString('base64url');
@@ -48,7 +56,7 @@ async function tokenReq(body) {
   save();
 }
 
-export async function handleCallback(code, redirectUri, state, userId) {
+async function handleCallback(code, redirectUri, state, userId) {
   const session = pending.get(state);
   if (!session || session.userId !== userId || session.expires < Date.now()) throw new Error('Geen geldige auth-sessie');
   pending.delete(state);
@@ -75,13 +83,13 @@ async function api(method, path, body) {
   return d;
 }
 
-export async function devices() {
+async function devices() {
   if (!connected()) return [];
   const d = await api('GET', '/me/player/devices');
   return d.devices || [];
 }
 
-export function setDevice(id, name) { store.device_id = id; store.device_name = name; save(); }
+function setDevice(id, name) { store.device_id = id; store.device_name = name; save(); }
 
 const trackUri = async (answer) => {
   if (answer.spotifyUrl) {
@@ -102,7 +110,7 @@ async function ensureDevice() {
   return store.device_id;
 }
 
-export async function playQuestion(answer) {
+async function playQuestion(answer) {
   if (!connected()) return;
   try {
     const uri = await trackUri(answer);
@@ -113,9 +121,11 @@ export async function playQuestion(answer) {
   } catch (e) { console.log('Spotify play mislukt:', e.message); }
 }
 
-export async function pause() {
+async function pause() {
   if (!connected() || !store.device_id) return;
   try { await api('PUT', '/me/player/pause?device_id=' + store.device_id); } catch { /* stil falen */ }
 }
 
-export function disconnect() { delete store.refresh_token; delete store.access_token; save(); }
+function disconnect() { delete store.refresh_token; delete store.access_token; save(); }
+return { configured, connected, status, setClientId, authUrl, handleCallback, devices, setDevice, playQuestion, pause, disconnect };
+}

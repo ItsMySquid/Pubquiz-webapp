@@ -1,38 +1,32 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { api } from '../api';
-
+import Button from './base/Button.vue';
 const props = defineProps<{ modelValue?: string; multiple?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [string]; add: [string] }>();
-const busy = ref(false); const err = ref('');
-
-async function pick(e: Event) {
-  const files = (e.target as HTMLInputElement).files;
+const input = ref<HTMLInputElement>();
+const busy = ref(false), error = ref('');
+async function pick(event: Event) {
+  const files = (event.target as HTMLInputElement).files;
   if (!files?.length) return;
-  busy.value = true; err.value = '';
+  busy.value = true; error.value = '';
   try {
-    for (const f of files) {
-      const r = await api.admin.upload(f);
-      if (props.multiple) emit('add', r.url); else emit('update:modelValue', r.url);
+    for (const file of files) {
+      const result = await api.admin.upload(file);
+      if (props.multiple) emit('add', result.url); else emit('update:modelValue', result.url);
     }
-  } catch (x: any) { err.value = x.message; } finally { busy.value = false; }
+  } catch (err: any) { error.value = err.message; }
+  finally { busy.value = false; if (input.value) input.value.value = ''; }
 }
-const isVideo = (u?: string) => /\.(mp4|webm|mov|m4v|ogg)(\?|$)/i.test(u || '');
+const isVideo = (url?: string) => /\.(mp4|webm|mov)(\?|$)/i.test(url || '');
 </script>
-
 <template>
-  <div>
-    <label class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-panel2 border border-dashed border-white/20 cursor-pointer text-sm hover:border-cyan/50">
-      {{ busy ? '⏳ Uploaden…' : '📎 ' + (multiple ? 'Media toevoegen' : 'Media kiezen') }}
-      <input type="file" accept="image/*,video/*" :multiple="multiple" class="hidden" @change="pick" :disabled="busy" />
-    </label>
-    <input :value="modelValue" @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
-      placeholder="of URL plakken" class="ml-2 px-3 py-2 rounded-lg bg-panel border border-white/10 text-sm w-48" />
-    <p v-if="err" class="text-pink text-xs mt-1">{{ err }}</p>
-    <div v-if="modelValue" class="mt-2 relative inline-block">
-      <video v-if="isVideo(modelValue)" :src="modelValue" class="h-24 rounded-lg" controls />
-      <img v-else :src="modelValue" class="h-24 rounded-lg object-cover" />
-      <button @click="emit('update:modelValue', '')" class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-pink text-ink text-xs font-bold">×</button>
-    </div>
+  <div class="stack">
+    <Button :disabled="busy" @click="input?.click()">{{ busy ? 'Uploaden…' : multiple ? 'Media toevoegen' : 'Media kiezen' }}</Button>
+    <input ref="input" type="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime" :multiple="multiple" hidden @change="pick" />
+    <label>Media-URL<input :value="modelValue" type="url" placeholder="of URL plakken" @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)" /></label>
+    <small>Afbeelding: maximaal 10 MB. Video: maximaal 100 MB. Geen SVG of HTML.</small>
+    <p v-if="error" role="alert">{{ error }}</p>
+    <div v-if="modelValue" class="stack"><video v-if="isVideo(modelValue)" :src="modelValue" class="question-media" controls playsinline /><img v-else :src="modelValue" alt="Mediavoorbeeld" class="question-media" /><Button danger @click="emit('update:modelValue', '')">Media verwijderen</Button></div>
   </div>
 </template>

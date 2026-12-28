@@ -147,7 +147,7 @@ async function pickDevice(e: Event) {
                 </div>
                 <div v-if="openQ === q.id" class="p-3 border-t border-white/10">
                   <QuestionForm :type="round.type" :modelValue="{ payload: q.payload, answer: q.answer }" :players="quiz.players" :people="round.config.people"
-                    @save="d => { saveQ(q.id, d, round.id); openQ = null }"
+                    @save="d => { round && saveQ(q.id, d, round.id); openQ = null }"
                     @delete="api.admin.deleteQuestion(q.id).then(load); openQ = null" />
                   <div v-if="answers.length && openQ === q.id" class="mt-4 space-y-1">
                     <p class="text-xs text-white/40 mb-1">Ingezonden antwoorden (score aanpasbaar):</p>
@@ -162,7 +162,7 @@ async function pickDevice(e: Event) {
               </div>
               <div v-if="openQ === -1" class="p-3 rounded-xl bg-panel border border-neon/30">
                 <QuestionForm :type="round.type" :modelValue="{ payload: {}, answer: {} }" :players="quiz.players" :people="round.config.people"
-                  @save="d => { saveQ('new', d, round.id); openQ = null }" @delete="openQ = null" />
+                  @save="d => { round && saveQ('new', d, round.id); openQ = null }" @delete="openQ = null" />
               </div>
               <button v-else @click="openQ = -1" class="w-full py-2 rounded-xl border border-dashed border-white/20 text-white/60 hover:border-neon/50">+ Vraag toevoegen</button>
             </div>

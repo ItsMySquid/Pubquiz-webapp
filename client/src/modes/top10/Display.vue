@@ -6,7 +6,7 @@ const items = computed(() => props.question?.answer?.items || []);
 const g = computed(() => props.top10 || {});
 const count = computed(() => p.value.count || items.value.length || 10);
 const foundAt = (rank: number) => (g.value.found || []).find((f: any) => f.rank === rank);
-const textFor = (rank: number) => foundAt(rank)?.text || items.value.find(i => i.rank === rank)?.text || '—';
+const textFor = (rank: number) => foundAt(rank)?.text || items.value.find((i: any) => i.rank === rank)?.text || '—';
 const turnName = computed(() => g.value.order?.find((o: any) => o.id === g.value.turn_player_id)?.name);
 </script>
 

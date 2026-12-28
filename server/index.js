@@ -15,6 +15,7 @@ import { authorizeAdmin } from './authorization.js';
 import { registerDesignApi } from './design-api.js';
 import { openQuestion, expired, closeExpired, isSlide } from './timer.js';
 import { modes, catalog } from './modes/index.js';
+import { APP_NAME } from './config.js';
 import { getQuizById, getQuizByCode, getRounds, getQuestions, getPlayers, getScores, getAnswers, scoreQuestion, publicState, currentContext, ROUND_TYPES } from './game.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -29,6 +30,8 @@ app.use(express.json({ limit: '5mb' }));
 app.use('/api', sameOrigin, identify);
 registerAuth(app);
 app.get('/api/modes', (req, res) => res.json(catalog(req.user)));
+app.get('/api/config', (_req, res) => res.json({ name: APP_NAME, publicUrl: process.env.PUBLIC_URL || '' }));
+app.get('/api/health', (_req, res) => { db.prepare('SELECT 1').get(); res.json({ status: 'ok' }); });
 app.use('/api/admin', admin, authorizeAdmin);
 
 // uploads
@@ -55,23 +58,24 @@ function broadcast(quiz) {
 
 // ---------- Public API ----------
 // ---------- Spotify ----------
-app.get('/api/admin/spotify', admin, async (_req, res) => {
-  const ds = spotify.connected() ? await spotify.devices().catch(() => []) : [];
-  res.json({ ...spotify.status(), devices: ds });
+app.get('/api/admin/spotify', admin, async (req, res) => {
+  const client = spotify.forUser(req.user.id);
+  const ds = client.connected() ? await client.devices().catch(() => []) : [];
+  res.json({ ...client.status(), devices: ds });
 });
-app.post('/api/admin/spotify/config', admin, (req, res) => { spotify.setClientId(String(req.body.client_id || '').trim()); res.json({ ok: true }); });
-app.post('/api/admin/spotify/device', admin, (req, res) => { spotify.setDevice(req.body.device_id, req.body.name); res.json({ ok: true }); });
-app.post('/api/admin/spotify/pause', admin, async (_req, res) => { await spotify.pause(); res.json({ ok: true }); });
-app.delete('/api/admin/spotify', admin, (_req, res) => { spotify.disconnect(); res.json({ ok: true }); });
+app.post('/api/admin/spotify/config', admin, (req, res) => { spotify.forUser(req.user.id).setClientId(String(req.body.client_id || '').trim()); res.json({ ok: true }); });
+app.post('/api/admin/spotify/device', admin, (req, res) => { spotify.forUser(req.user.id).setDevice(req.body.device_id, req.body.name); res.json({ ok: true }); });
+app.post('/api/admin/spotify/pause', admin, async (req, res) => { await spotify.forUser(req.user.id).pause(); res.json({ ok: true }); });
+app.delete('/api/admin/spotify', admin, (req, res) => { spotify.forUser(req.user.id).disconnect(); res.json({ ok: true }); });
 app.get('/api/spotify/auth', admin, requireMaker, (req, res) => {
   const redirect = `${req.protocol}://${req.get('host')}/api/spotify/callback`;
-  const url = spotify.authUrl(redirect, req.user.id, /^\d+$/.test(String(req.query.quiz)) ? req.query.quiz : '');
+  const url = spotify.forUser(req.user.id).authUrl(redirect, req.user.id, /^\d+$/.test(String(req.query.quiz)) ? req.query.quiz : '');
   res.redirect(url);
 });
 app.get('/api/spotify/callback', admin, requireMaker, async (req, res) => {
   try {
     const redirect = `${req.protocol}://${req.get('host')}/api/spotify/callback`;
-    const quizId = await spotify.handleCallback(String(req.query.code), redirect, String(req.query.state), req.user.id);
+    const quizId = await spotify.forUser(req.user.id).handleCallback(String(req.query.code), redirect, String(req.query.state), req.user.id);
     res.redirect(quizId ? '/admin/quiz/' + quizId : '/admin');
   } catch (e) { res.status(500).send('Spotify koppelen mislukt: ' + e.message); }
 });
@@ -172,7 +176,7 @@ const setQ = (quiz, fields) => db.prepare(`UPDATE quizzes SET ${Object.keys(fiel
 
 function modeContext(quiz, round) {
   const context = currentContext(quiz);
-  return { ...context, round: round || context.round, quiz, db, setQ, getScores, getPlayers, getQuestions, spotify };
+  return { ...context, round: round || context.round, quiz, db, setQ, getScores, getPlayers, getQuestions, spotify: spotify.forUser(quiz.owner_id) };
 }
 function initializeRound(quiz, round) {
   modes[round.type]?.initializeRound?.(modeContext(quiz, round));

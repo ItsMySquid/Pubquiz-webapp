@@ -71,7 +71,7 @@ export function scoreQuestion(quiz, round, question) {
 
 export function publicState(quiz, forPlayer = null) {
   const { rounds, round, questions, question } = currentContext(quiz);
-  const revealed = quiz.phase === 'reveal' || quiz.phase === 'round_end' || quiz.phase === 'scoreboard' || quiz.phase === 'finished';
+  const revealed = ['reveal', 'round_end', 'finished'].includes(quiz.phase) || quiz.phase === 'scoreboard' && (!quiz.settings.scoreboardReturn || ['reveal', 'round_end'].includes(quiz.settings.scoreboardReturn));
   const sanitize = q => {
     if (!q) return null;
     const out = { id: q.id, idx: q.idx, payload: q.payload };
@@ -87,7 +87,7 @@ export function publicState(quiz, forPlayer = null) {
     server_time: Date.now(),
     theme: quiz.settings.theme || {},
     team_mode: quiz.settings.teamMode || 'teams',
-    round: round ? { id: round.id, type: round.type, title: round.title, config: round.config } : null,
+    round: round ? { id: round.id, type: round.type, title: round.title, config: { ...round.config, rules: round.config.rules || modes[round.type]?.rules || [] } } : null,
     question: sanitize(question),
     question_count: questions.filter(q => q.payload.kind !== 'slide').length,
     question_num: questions.slice(0, quiz.question_idx + 1).filter(q => q.payload.kind !== 'slide' && !q.payload.starter).length,

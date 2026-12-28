@@ -4,7 +4,7 @@ defineProps<{ question: any; revealed: boolean }>();
 </script>
 
 <template>
-  <section v-if="question" class="general-display">
+  <section v-if="question" class="general-display" :class="'question-layout-' + (question.payload.layout || 'text')">
     <h2>{{ question.payload.text }}</h2>
     <MediaView v-if="question.payload.image" :src="question.payload.image" klass="question-media" />
     <div v-if="['mc', 'boolean'].includes(question.payload.kind)" class="answer-grid">

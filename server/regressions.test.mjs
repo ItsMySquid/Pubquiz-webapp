@@ -477,6 +477,13 @@ test('legacy e2e_j/e2e_t/e2e_t2: pending guesses, turn checks and three host rej
   assert.equal(state.question_open, false);
 });
 
+test('Spotify: maker configurations are isolated; ordinary users cannot control playback', async () => {
+  assert.equal((await call(accountB.cookie, '/api/admin/spotify/config', 'POST', { client_id: 'test-client' })).status, 200);
+  assert.equal((await (await call(accountB.cookie, '/api/admin/spotify')).json()).configured, true);
+  assert.equal((await (await request('/api/admin/spotify')).json()).configured, false);
+  assert.equal((await call(accountA.cookie, '/api/admin/spotify/pause', 'POST', {})).status, 403);
+});
+
 test('rate limits: registration and login attempts are bounded', async () => {
   for (let i = 0; i < 35; i++) await call(null, '/api/login', 'POST', { email: 'missing@example.test', password: 'verkeerd' });
   const login = await call(null, '/api/login', 'POST', {});

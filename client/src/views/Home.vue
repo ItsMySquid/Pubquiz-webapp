@@ -1,42 +1,37 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, watch } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
-import { api } from '../api';
-
-const router = useRouter();
-const route = useRoute();
-const code = ref(''); const name = ref(''); const err = ref(''); const busy = ref(false);
-
-onMounted(() => {
-  if (route.query.code) code.value = String(route.query.code).toUpperCase();
-});
-
+import { request, brand } from '../api';
+import Button from '../components/base/Button.vue';
+import Field from '../components/base/Field.vue';
+import Card from '../components/base/Card.vue';
+import Message from '../components/base/Message.vue';
+const route = useRoute(), router = useRouter();
+const code = ref(String(route.query.code || '').toUpperCase()), name = ref(''), error = ref(''), busy = ref(false), individual = ref(false);
+watch(code, async value => {
+  if (value.trim().length < 5) return;
+  try { individual.value = (await request('GET', '/api/state/' + encodeURIComponent(value.trim()))).team_mode === 'individueel'; } catch { individual.value = false; }
+}, { immediate: true });
 async function join() {
-  err.value = ''; busy.value = true;
+  busy.value = true; error.value = '';
   try {
-    const r = await api.join(code.value.trim(), name.value.trim());
-    localStorage.setItem('pq_session', JSON.stringify(r));
-    sessionStorage.setItem('pq_joined', r.code);
-    router.push(`/play/${r.code}`);
-  } catch (e: any) { err.value = e.message; } finally { busy.value = false; }
+    const player = await request('POST', '/api/join', { code: code.value.trim(), name: name.value.trim() });
+    localStorage.setItem('pq_player_' + player.code, JSON.stringify(player));
+    localStorage.setItem('pq_session', JSON.stringify(player));
+    await router.push('/speel/' + player.code);
+  } catch (err: any) { error.value = err.message; }
+  finally { busy.value = false; }
 }
 </script>
-
 <template>
-  <div class="min-h-full flex items-center justify-center p-6 bg-[radial-gradient(ellipse_at_top,#1e2340,#0d0f1a)]">
-    <div class="w-full max-w-sm text-center slideup">
-      <h1 class="text-5xl font-black text-neon glow mb-1">PUBQUIZ</h1>
-      <p class="text-white/60 mb-8">gameshow editie</p>
-      <input v-model="code" placeholder="QUIZCODE" maxlength="6"
-        class="w-full mb-3 px-4 py-3 rounded-xl bg-panel border border-white/10 text-center text-2xl tracking-[.4em] font-bold uppercase focus:border-neon outline-none" />
-      <input v-model="name" placeholder="Je naam" maxlength="30"
-        class="w-full mb-4 px-4 py-3 rounded-xl bg-panel border border-white/10 text-center text-lg focus:border-neon outline-none" />
-      <button @click="join" :disabled="busy || !code || !name"
-        class="w-full py-3 rounded-xl bg-neon text-ink font-black text-lg disabled:opacity-40 hover:brightness-110 transition">
-        Doe mee!
-      </button>
-      <p v-if="err" class="mt-3 text-pink text-sm">{{ err }}</p>
-      <router-link to="/admin" class="block mt-8 text-xs text-white/30 hover:text-white/60">quizmaster login →</router-link>
+  <main class="page stack">
+    <h1>{{ brand }}</h1><p>Speel mee of maak je eigen quiz voor een volgende avond.</p>
+    <div class="cards">
+      <Card class="stack"><h2>Meedoen</h2><p>Geen account nodig. Gebruik één telefoon per team, tenzij de host individueel spelen heeft gekozen.</p>
+        <form class="stack" @submit.prevent="join"><Field v-model="code" label="Speelcode" required maxlength="6" autocomplete="off" autocapitalize="characters" /><Field v-model="name" :label="individual ? 'Je naam' : 'Teamnaam'" required maxlength="80" autocomplete="off" /><Button primary type="submit" :disabled="busy || !code.trim() || !name.trim()">Meedoen</Button></form>
+        <Message v-if="error" error>{{ error }}</Message>
+      </Card>
+      <Card class="stack"><h2>Zelf een quiz maken</h2><p>Bouw rondes, vul vragen in en speel je quiz zo vaak je wilt met verschillende groepen.</p><RouterLink class="button" to="/inloggen">Inloggen</RouterLink><RouterLink class="button" to="/registreren">Account maken</RouterLink><RouterLink to="/spelmodi">Bekijk de spelmodi</RouterLink></Card>
     </div>
-  </div>
+  </main>
 </template>

@@ -10,7 +10,7 @@ const json = value => JSON.stringify(value || {});
 export function registerDesignApi(app, broadcast) {
   app.get('/api/admin/quizzes', (req, res) => res.json(db.prepare('SELECT * FROM quiz_designs WHERE owner_id=? OR (owner_id IS NULL AND ?=?) ORDER BY id DESC').all(req.user.id, req.user.role, 'maker').map(q => ({ ...q, settings: JSON.parse(q.settings), theme: JSON.parse(q.theme) }))));
   app.post('/api/admin/quizzes', (req, res) => {
-    const settings = { timerSeconds: 30, teamMode: 'teams', scoreboardEvery: 2, ...(req.body.settings || {}) };
+    const settings = { timerSeconds: 30, teamMode: 'teams', scoreboardEvery: 2, showScoreboard: true, ...(req.body.settings || {}) };
     if (!safeSettings(settings)) return res.status(400).json({ error: 'Ongeldige timer; gebruik 0 tot 3600 seconden' });
     const result = db.prepare('INSERT INTO quiz_designs (owner_id,title,settings,theme) VALUES (?,?,?,?)').run(req.user.id, String(req.body.title || 'Pubquiz').slice(0, 200), json(settings), json(req.body.theme));
     res.json({ id: result.lastInsertRowid });

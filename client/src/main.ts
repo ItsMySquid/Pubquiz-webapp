@@ -1,17 +1,30 @@
 import { createApp } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import App from './App.vue';
+import { refreshAccount, account } from './api';
 import './style.css';
 
 const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: () => import('./views/Home.vue') },
-    { path: '/play/:code', component: () => import('./views/Play.vue') },
-    { path: '/display/:code', component: () => import('./views/Display.vue') },
-    { path: '/admin', component: () => import('./views/AdminHome.vue') },
-    { path: '/admin/quiz/:id', component: () => import('./views/Admin.vue') },
+    { path: '/inloggen', component: () => import('./views/Account.vue') },
+    { path: '/registreren', component: () => import('./views/Account.vue') },
+    { path: '/quizzen', component: () => import('./views/AdminHome.vue'), meta: { private: true } },
+    { path: '/spelmodi', component: () => import('./views/Modes.vue') },
+    { path: '/quiz/:id', component: () => import('./views/Builder.vue'), meta: { private: true } },
+    { path: '/host/:sessie', component: () => import('./views/Host.vue'), meta: { private: true } },
+    { path: '/scherm/:code', component: () => import('./views/Screen.vue'), meta: { fullscreen: true } },
+    { path: '/speel/:code', component: () => import('./views/Player.vue'), meta: { fullscreen: true } },
+    { path: '/admin', redirect: '/quizzen' },
+    { path: '/admin/quiz/:id', redirect: to => '/quiz/' + to.params.id },
+    { path: '/display/:code', redirect: to => '/scherm/' + to.params.code },
+    { path: '/play/:code', redirect: to => '/speel/' + to.params.code },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 });
-
+router.beforeEach(async to => {
+  try { await refreshAccount(); } catch { account.value = null; }
+  if (to.meta.private && !account.value) return '/inloggen';
+});
 createApp(App).use(router).mount('#app');
