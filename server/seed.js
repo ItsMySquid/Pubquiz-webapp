@@ -1,5 +1,9 @@
 import db from './db.js';
 import crypto from 'crypto';
+import { importData } from './import.mjs';
+
+// Als quizdata.json (gedeelde quizdata uit git) bestaat: die importeren en klaar.
+if (importData()) process.exit(0);
 
 const exists = db.prepare("SELECT id FROM quizzes WHERE code='TEST00'").get();
 if (exists) { console.log('Testquiz bestaat al (code TEST00)'); process.exit(0); }

@@ -1,0 +1,215 @@
+[
+  {
+    "code": "TEST00",
+    "title": "Vrienden Pubquiz",
+    "settings": "{\"scoreboardEvery\":2,\"hitsterPoints\":1}",
+    "rounds": [
+      {
+        "type": "general",
+        "title": "Algemene kennis",
+        "config": "{\"rules\":[\"Kies het juiste antwoord binnen de tijd.\",\"Goed = safe 🍻 · fout = 3 slokken.\",\"Hebben jullie het allemaal goed? Dan neemt de host een shotje! 🥃\"]}",
+        "questions": [
+          {
+            "payload": "{\"kind\":\"mc\",\"text\":\"Wat is de hoofdstad van Australië?\",\"options\":[\"Sydney\",\"Melbourne\",\"Canberra\",\"Perth\"],\"points\":10}",
+            "answer": "{\"choice\":2}"
+          },
+          {
+            "payload": "{\"kind\":\"mc\",\"text\":\"In welke stad waren de Olympische Zomerspelen van 2000?\",\"options\":[\"Athene\",\"Atlanta\",\"Beijing\",\"Sydney\"],\"points\":10}",
+            "answer": "{\"choice\":3}"
+          },
+          {
+            "payload": "{\"kind\":\"mc\",\"text\":\"In welk land werd het WK voetbal 2010 gespeeld?\",\"options\":[\"Brazilië\",\"Zuid-Afrika\",\"Duitsland\",\"Spanje\"],\"points\":10}",
+            "answer": "{\"choice\":1}"
+          },
+          {
+            "payload": "{\"kind\":\"mc\",\"text\":\"In welk land opende de eerste McDonald's buiten de VS?\",\"options\":[\"Nederland\",\"Japan\",\"Canada\",\"Duitsland\"],\"points\":10}",
+            "answer": "{\"choice\":2}"
+          },
+          {
+            "payload": "{\"kind\":\"mc\",\"text\":\"Hoe ver is Alphen aan den Rijn van Rome? (hemelsbreed)\",\"options\":[\"± 900 km\",\"± 1100 km\",\"± 1300 km\",\"± 1600 km\"],\"points\":10}",
+            "answer": "{\"choice\":2}"
+          }
+        ]
+      },
+      {
+        "type": "top10",
+        "title": "Top 10",
+        "config": "{\"rules\":[\"Samen spelen! Om de beurt één gok, startend bij de nummer 1.\",\"NIET overleggen — bij overleg gaan er punten af! ⚠️\",\"Foute gok = teamleven kwijt (3 samen) en 3 slokken.\",\"Alle 10 goed = de host neemt een shotje! 🥃\"]}",
+        "questions": [
+          {
+            "payload": "{\"category\":\"Fastfood\",\"title\":\"Meest bestelde artikelen van McDonald's\",\"count\":10}",
+            "answer": "{\"items\":[{\"rank\":1,\"text\":\"Franse frietjes\",\"aliases\":[\"friet\",\"fries\",\"frietjes\"]},{\"rank\":2,\"text\":\"Big Mac\",\"aliases\":[]},{\"rank\":3,\"text\":\"Chicken McNuggets\",\"aliases\":[\"mcnuggets\",\"nuggets\"]},{\"rank\":4,\"text\":\"Cheeseburger\",\"aliases\":[]},{\"rank\":5,\"text\":\"Quarter Pounder\",\"aliases\":[]},{\"rank\":6,\"text\":\"Happy Meal\",\"aliases\":[]},{\"rank\":7,\"text\":\"McFlurry\",\"aliases\":[]},{\"rank\":8,\"text\":\"McKroket\",\"aliases\":[\"kroket\"]},{\"rank\":9,\"text\":\"Filet-O-Fish\",\"aliases\":[\"visburger\"]},{\"rank\":10,\"text\":\"Milkshake\",\"aliases\":[\"milk shake\"]}]}"
+          },
+          {
+            "payload": "{\"category\":\"Dieren\",\"title\":\"Snelste dieren ter wereld\",\"count\":10}",
+            "answer": "{\"items\":[{\"rank\":1,\"text\":\"Slechtvalk\",\"aliases\":[\"valk\"]},{\"rank\":2,\"text\":\"Gierzwaluw\",\"aliases\":[]},{\"rank\":3,\"text\":\"Cheetah\",\"aliases\":[\"jachtluipaard\"]},{\"rank\":4,\"text\":\"Zeilvis\",\"aliases\":[\"zwaardvis\"]},{\"rank\":5,\"text\":\"Steenbok\",\"aliases\":[\"antilope\",\"springbok\"]},{\"rank\":6,\"text\":\"Leeuw\",\"aliases\":[]},{\"rank\":7,\"text\":\"Gnoe\",\"aliases\":[\"wildebeest\"]},{\"rank\":8,\"text\":\"Haas\",\"aliases\":[]},{\"rank\":9,\"text\":\"Ostrich\",\"aliases\":[\"struisvogel\"]},{\"rank\":10,\"text\":\"Greyhound\",\"aliases\":[\"windhond\"]}]}"
+          },
+          {
+            "payload": "{\"category\":\"Muziek\",\"title\":\"Meest gestreamde artiesten op Spotify\",\"count\":10}",
+            "answer": "{\"items\":[{\"rank\":1,\"text\":\"Taylor Swift\",\"aliases\":[]},{\"rank\":2,\"text\":\"Drake\",\"aliases\":[]},{\"rank\":3,\"text\":\"Bad Bunny\",\"aliases\":[]},{\"rank\":4,\"text\":\"The Weeknd\",\"aliases\":[\"weeknd\"]},{\"rank\":5,\"text\":\"Ed Sheeran\",\"aliases\":[]},{\"rank\":6,\"text\":\"Ariana Grande\",\"aliases\":[]},{\"rank\":7,\"text\":\"Justin Bieber\",\"aliases\":[\"bieber\"]},{\"rank\":8,\"text\":\"Billie Eilish\",\"aliases\":[]},{\"rank\":9,\"text\":\"Eminem\",\"aliases\":[]},{\"rank\":10,\"text\":\"Post Malone\",\"aliases\":[]}]}"
+          },
+          {
+            "payload": "{\"category\":\"Geografie\",\"title\":\"Grootste steden van Europa (inwoners)\",\"count\":10}",
+            "answer": "{\"items\":[{\"rank\":1,\"text\":\"Istanbul\",\"aliases\":[]},{\"rank\":2,\"text\":\"Moskou\",\"aliases\":[\"moscow\"]},{\"rank\":3,\"text\":\"Londen\",\"aliases\":[\"london\"]},{\"rank\":4,\"text\":\"Sint-Petersburg\",\"aliases\":[\"sint petersburg\",\"st petersburg\"]},{\"rank\":5,\"text\":\"Berlijn\",\"aliases\":[\"berlin\"]},{\"rank\":6,\"text\":\"Madrid\",\"aliases\":[]},{\"rank\":7,\"text\":\"Kiev\",\"aliases\":[\"kyiv\"]},{\"rank\":8,\"text\":\"Rome\",\"aliases\":[]},{\"rank\":9,\"text\":\"Parijs\",\"aliases\":[\"paris\"]},{\"rank\":10,\"text\":\"Boekarest\",\"aliases\":[\"bucharest\"]}]}"
+          },
+          {
+            "payload": "{\"category\":\"Geografie\",\"title\":\"Landen met de meeste inwoners\",\"count\":10}",
+            "answer": "{\"items\":[{\"rank\":1,\"text\":\"India\",\"aliases\":[]},{\"rank\":2,\"text\":\"China\",\"aliases\":[]},{\"rank\":3,\"text\":\"Verenigde Staten\",\"aliases\":[\"vs\",\"amerika\",\"usa\",\"verenigde staten van amerika\"]},{\"rank\":4,\"text\":\"Indonesië\",\"aliases\":[\"indonesie\"]},{\"rank\":5,\"text\":\"Pakistan\",\"aliases\":[]},{\"rank\":6,\"text\":\"Nigeria\",\"aliases\":[]},{\"rank\":7,\"text\":\"Brazilië\",\"aliases\":[\"brazilie\"]},{\"rank\":8,\"text\":\"Bangladesh\",\"aliases\":[]},{\"rank\":9,\"text\":\"Rusland\",\"aliases\":[]},{\"rank\":10,\"text\":\"Mexico\",\"aliases\":[]}]}"
+          }
+        ]
+      },
+      {
+        "type": "funda",
+        "title": "Funda Taxatie",
+        "config": "{\"rules\":[\"Welke prijs hoort bij deze woning? Kies één van de vier opties.\",\"Fout geraden = 3 slokken · Goed = safe.\",\"Goed geraden? Dan neemt de host een shotje! 🥃\"]}",
+        "questions": [
+          {
+            "payload": "{\"title\":\"Rijtjeshuis in Utrecht\",\"fundaUrl\":\"\",\"location\":\"Utrecht\",\"area\":\"98\",\"buildYear\":\"1934\",\"images\":[\"https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1200&auto=format&fit=crop\"],\"options\":[425000,525000,625000,725000],\"points\":10}",
+            "answer": "{\"choice\":1,\"price\":525000}"
+          },
+          {
+            "payload": "{\"title\":\"Appartement in Amsterdam\",\"fundaUrl\":\"\",\"location\":\"Amsterdam\",\"area\":\"72\",\"buildYear\":\"1905\",\"images\":[\"https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop\"],\"options\":[375000,475000,575000,675000],\"points\":10}",
+            "answer": "{\"choice\":1,\"price\":475000}"
+          },
+          {
+            "payload": "{\"title\":\"Vrijstaande villa in Bergen\",\"fundaUrl\":\"\",\"location\":\"Bergen (NH)\",\"area\":\"210\",\"buildYear\":\"1998\",\"images\":[\"https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200&auto=format&fit=crop\"],\"options\":[895000,1095000,1195000,1395000],\"points\":10}",
+            "answer": "{\"choice\":2,\"price\":1195000}"
+          },
+          {
+            "payload": "{\"title\":\"Boerderij in Drenthe\",\"fundaUrl\":\"\",\"location\":\"Emmen\",\"area\":\"185\",\"buildYear\":\"1928\",\"images\":[\"https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1200&auto=format&fit=crop\"],\"options\":[585000,685000,785000,885000],\"points\":10}",
+            "answer": "{\"choice\":2,\"price\":785000}"
+          },
+          {
+            "payload": "{\"title\":\"Nieuwbouw hoekwoning in Almere\",\"fundaUrl\":\"\",\"location\":\"Almere\",\"area\":\"122\",\"buildYear\":\"2021\",\"images\":[\"https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&auto=format&fit=crop\"],\"options\":[365000,465000,565000,665000],\"points\":10}",
+            "answer": "{\"choice\":1,\"price\":465000}"
+          }
+        ]
+      },
+      {
+        "type": "hitster",
+        "title": "Hitster",
+        "config": "{\"pointsPerCorrect\":1,\"target\":10,\"rules\":[\"Samen spelen! Luister en kies op je telefoon een positie op de tijdlijn.\",\"Meerderheid goed = kaartje erbij + host neemt een adtje. 🥃\",\"Bij 10 kaarten op de tijdlijn winnen jullie samen!\"]}",
+        "questions": [
+          {
+            "payload": "{\"starter\":true}",
+            "answer": "{\"title\":\"Stayin' Alive\",\"artist\":\"Bee Gees\",\"year\":1977,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{\"starter\":true}",
+            "answer": "{\"title\":\"Rolling in the Deep\",\"artist\":\"Adele\",\"year\":2010,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Bohemian Rhapsody\",\"artist\":\"Queen\",\"year\":1975,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Billie Jean\",\"artist\":\"Michael Jackson\",\"year\":1982,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Like a Prayer\",\"artist\":\"Madonna\",\"year\":1989,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Smells Like Teen Spirit\",\"artist\":\"Nirvana\",\"year\":1991,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"No Limit\",\"artist\":\"2 Unlimited\",\"year\":1993,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Wonderwall\",\"artist\":\"Oasis\",\"year\":1995,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Wannabe\",\"artist\":\"Spice Girls\",\"year\":1996,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Torn\",\"artist\":\"Natalie Imbruglia\",\"year\":1997,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"...Baby One More Time\",\"artist\":\"Britney Spears\",\"year\":1998,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Oops!... I Did It Again\",\"artist\":\"Britney Spears\",\"year\":2000,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Mr. Brightside\",\"artist\":\"The Killers\",\"year\":2004,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Crazy\",\"artist\":\"Gnarls Barkley\",\"year\":2006,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Umbrella\",\"artist\":\"Rihanna\",\"year\":2007,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Poker Face\",\"artist\":\"Lady Gaga\",\"year\":2008,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Titanium\",\"artist\":\"David Guetta ft. Sia\",\"year\":2011,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Happy\",\"artist\":\"Pharrell Williams\",\"year\":2013,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Uptown Funk\",\"artist\":\"Mark Ronson ft. Bruno Mars\",\"year\":2014,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Shape of You\",\"artist\":\"Ed Sheeran\",\"year\":2017,\"spotifyUrl\":\"\"}"
+          },
+          {
+            "payload": "{}",
+            "answer": "{\"title\":\"Watermelon Sugar\",\"artist\":\"Harry Styles\",\"year\":2020,\"spotifyUrl\":\"\"}"
+          }
+        ]
+      },
+      {
+        "type": "quotes",
+        "title": "Van wie is deze quote?",
+        "config": "{\"rules\":[\"Van wie is deze quote? Kies de juiste afzender uit de vier opties.\",\"Fout = 3 slokken · goed = safe.\",\"Goed geraden? Dan neemt de host een shotje! 🥃\"]}",
+        "questions": [
+          {
+            "payload": "{\"quote\":\"Ik kom eraan, ben er over 5 minuten (gestuurd vanuit bed)\",\"date\":\"12 mrt 2024\",\"points\":10,\"options\":[\"Sjon\",\"Piet\",\"Dirk\",\"Lisa\"]}",
+            "answer": "{\"sender\":\"Sjon\"}"
+          },
+          {
+            "payload": "{\"quote\":\"Wie neemt er bier mee? Ik heb geen geld maar wel gezelligheid\",\"points\":10,\"options\":[\"Piet\",\"Sjon\",\"Lisa\",\"Dirk\"]}",
+            "answer": "{\"sender\":\"Piet\"}"
+          }
+        ]
+      },
+      {
+        "type": "moments",
+        "title": "Beste momenten",
+        "config": "{\"rules\":[\"Stem anoniem op het beste moment.\",\"De winnaar mag een ludieke opdracht uitdelen!\"]}",
+        "questions": [
+          {
+            "payload": "{\"category\":\"Beste verjaardag\",\"nominees\":[{\"title\":\"Kandidaat 1\",\"description\":\"…\",\"persons\":\"\"},{\"title\":\"Kandidaat 2\",\"description\":\"…\",\"persons\":\"\"},{\"title\":\"Kandidaat 3\",\"description\":\"…\",\"persons\":\"\"},{\"title\":\"Kandidaat 4\",\"description\":\"…\",\"persons\":\"\"}]}",
+            "answer": "{}"
+          },
+          {
+            "payload": "{\"category\":\"Mooiste herinnering\",\"nominees\":[{\"title\":\"Kandidaat 1\",\"description\":\"…\",\"persons\":\"\"},{\"title\":\"Kandidaat 2\",\"description\":\"…\",\"persons\":\"\"},{\"title\":\"Kandidaat 3\",\"description\":\"…\",\"persons\":\"\"},{\"title\":\"Kandidaat 4\",\"description\":\"…\",\"persons\":\"\"}]}",
+            "answer": "{}"
+          },
+          {
+            "payload": "{\"category\":\"Leukste weekend\",\"nominees\":[{\"title\":\"Kandidaat 1\",\"description\":\"…\",\"persons\":\"\"},{\"title\":\"Kandidaat 2\",\"description\":\"…\",\"persons\":\"\"},{\"title\":\"Kandidaat 3\",\"description\":\"…\",\"persons\":\"\"},{\"title\":\"Kandidaat 4\",\"description\":\"…\",\"persons\":\"\"}]}",
+            "answer": "{}"
+          }
+        ]
+      }
+    ]
+  }
+]

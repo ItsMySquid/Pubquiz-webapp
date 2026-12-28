@@ -18,7 +18,17 @@ cd client && npm install && npm run dev                   # Vite op :5173
 - Quizmaster: http://localhost:5173/admin — sleutel: `pubquiz-admin` (env `ADMIN_KEY`)
 - Publieksscherm: http://localhost:5173/display/CODE
 - Spelers: http://localhost:5173 → code invoeren (of QR op het publieksscherm scannen)
-- Testdata: `npm run seed` maakt quiz `TEST00` met alle 6 rondetypes en 3 testspelers.
+- Testdata: `npm run seed` — importeert `server/quizdata.json` als die bestaat, anders de ingebouwde voorbeeldquiz `TEST00`.
+
+## Samen aan één quiz werken
+`server/quizdata.json` bevat alle quizzen + rondes + vragen en staat in git.
+
+```bash
+npm run export   # schrijf huidige quizdata naar quizdata.json → commit + push
+npm run import   # laad quizdata.json in je lokale database (overschrijft op code)
+```
+
+Workflow: jij of een mede-host past de quiz aan in de admin → `npm run export` → `git add -A && git commit && git push`. De ander doet `git pull` → `npm run import` → server herstarten. Uploads (eigen foto's/video's) zitten niet in de export; deel die apart of gebruik URL's.
 
 ## Productie
 
