@@ -9,7 +9,7 @@ import os from 'os';
 import { fileURLToPath } from 'url';
 import db from './db.js';
 import * as spotify from './spotify.js';
-import { getQuiz, getRounds, getQuestions, getPlayers, getScores, getAnswers, scoreQuestion, publicState, currentContext, ROUND_TYPES } from './game.js';
+import { getQuizById, getQuizByCode, getRounds, getQuestions, getPlayers, getScores, getAnswers, scoreQuestion, publicState, currentContext, ROUND_TYPES } from './game.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
@@ -31,7 +31,13 @@ const upload = multer({ storage: multer.diskStorage({
 app.use('/uploads', express.static(upDir));
 
 const admin = (req, res, next) => req.headers['x-admin-key'] === ADMIN_KEY ? next() : res.status(401).json({ error: 'Unauthorized' });
-const code = () => { let c; do { c = crypto.randomBytes(3).toString('hex').toUpperCase(); } while (db.prepare('SELECT 1 FROM quizzes WHERE code=?').get(c)); return c; };
+const code = () => {
+  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+  let c;
+  do { c = Array.from({ length: 5 }, () => alphabet[crypto.randomInt(alphabet.length)]).join(''); }
+  while (db.prepare('SELECT 1 FROM quizzes WHERE code=?').get(c));
+  return c;
+};
 
 const room = q => 'quiz:' + q.id;
 function broadcast(quiz) {
@@ -73,7 +79,7 @@ app.get('/api/host', (_req, res) => {
 });
 app.post('/api/join', (req, res) => {
   const { code: c, name } = req.body || {};
-  const quiz = getQuiz(c);
+  const quiz = getQuizByCode(c);
   if (!quiz) return res.status(404).json({ error: 'Quiz niet gevonden' });
   if (quiz.status === 'finished') return res.status(400).json({ error: 'Quiz is afgelopen' });
   if (!name || !name.trim()) return res.status(400).json({ error: 'Naam verplicht' });
@@ -87,7 +93,7 @@ app.post('/api/join', (req, res) => {
 
 // player state polling fallback + reconnect
 app.get('/api/state/:code', (req, res) => {
-  const quiz = getQuiz(req.params.code);
+  const quiz = getQuizByCode(req.params.code);
   if (!quiz) return res.status(404).json({ error: 'Quiz niet gevonden' });
   let pid = null;
   const t = req.query.token;
@@ -101,7 +107,7 @@ app.post('/api/answer', (req, res) => {
   const { token, payload } = req.body || {};
   const p = db.prepare('SELECT * FROM players WHERE token=?').get(token);
   if (!p) return res.status(401).json({ error: 'Onbekende speler' });
-  const quiz = getQuiz(p.quiz_id);
+  const quiz = getQuizById(p.quiz_id);
   if (!quiz.question_open || quiz.phase !== 'question') return res.status(400).json({ error: 'Antwoorden gesloten' });
   const { round, question } = currentContext(quiz);
   if (!question) return res.status(400).json({ error: 'Geen actieve vraag' });
@@ -118,7 +124,7 @@ app.post('/api/answer', (req, res) => {
     g.pending = { player_id: p.id, name: p.name, guess };
     s.top10 = g;
     setQ(quiz, { settings: JSON.stringify(s) });
-    broadcast(getQuiz(quiz.id));
+    broadcast(getQuizById(quiz.id));
     return res.json({ ok: true });
   }
 
@@ -144,14 +150,14 @@ app.post('/api/admin/quizzes', admin, (req, res) => {
 });
 
 app.get('/api/admin/quiz/:id', admin, (req, res) => {
-  const quiz = getQuiz(req.params.id);
+  const quiz = getQuizById(req.params.id);
   if (!quiz) return res.status(404).json({ error: 'Niet gevonden' });
   const rounds = getRounds(quiz.id).map(r => ({ ...r, questions: getQuestions(r.id) }));
   res.json({ ...quiz, rounds, players: getPlayers(quiz.id), scores: getScores(quiz.id) });
 });
 
 app.put('/api/admin/quiz/:id', admin, (req, res) => {
-  const quiz = getQuiz(req.params.id);
+  const quiz = getQuizById(req.params.id);
   if (!quiz) return res.status(404).json({ error: 'Niet gevonden' });
   db.prepare('UPDATE quizzes SET title=?, settings=? WHERE id=?')
     .run(req.body.title ?? quiz.title, JSON.stringify(req.body.settings ?? quiz.settings), quiz.id);
@@ -190,8 +196,10 @@ app.post('/api/admin/round/:id/questions', admin, (req, res) => {
 });
 
 app.put('/api/admin/question/:id', admin, (req, res) => {
+  const question = db.prepare('SELECT * FROM questions WHERE id=?').get(req.params.id);
+  if (!question) return res.status(404).json({ error: 'Niet gevonden' });
   db.prepare('UPDATE questions SET idx=?, payload=?, answer=? WHERE id=?')
-    .run(req.body.idx ?? 0, JSON.stringify(req.body.payload || {}), JSON.stringify(req.body.answer || {}), req.params.id);
+    .run(req.body.idx ?? question.idx, JSON.stringify(req.body.payload ?? JSON.parse(question.payload)), JSON.stringify(req.body.answer ?? JSON.parse(question.answer)), question.id);
   res.json({ ok: true });
 });
 app.delete('/api/admin/question/:id', admin, (req, res) => { db.prepare('DELETE FROM questions WHERE id=?').run(req.params.id); res.json({ ok: true }); });
@@ -201,24 +209,24 @@ app.get('/api/admin/question/:id/answers', admin, (req, res) => res.json(getAnsw
 app.put('/api/admin/answer/:id', admin, (req, res) => {
   db.prepare('UPDATE answers SET score=? WHERE id=?').run(req.body.score, req.params.id);
   const a = db.prepare('SELECT quiz_id FROM answers WHERE id=?').get(req.params.id);
-  if (a) broadcast(getQuiz(a.quiz_id));
+  if (a) broadcast(getQuizById(a.quiz_id));
   res.json({ ok: true });
 });
 
 app.post('/api/admin/quiz/:id/adjust', admin, (req, res) => {
   db.prepare('INSERT INTO adjustments (quiz_id,player_id,points,reason) VALUES (?,?,?,?)')
     .run(req.params.id, req.body.player_id, req.body.points, req.body.reason || '');
-  broadcast(getQuiz(req.params.id));
+  broadcast(getQuizById(req.params.id));
   res.json({ ok: true });
 });
 
 // ---------- Game flow ----------
 function act(req, res, fn) {
-  const quiz = getQuiz(req.params.id);
+  const quiz = getQuizById(req.params.id);
   if (!quiz) return res.status(404).json({ error: 'Niet gevonden' });
   const err = fn(quiz);
   if (typeof err === 'string') return res.status(400).json({ error: err });
-  broadcast(getQuiz(quiz.id));
+  broadcast(getQuizById(quiz.id));
   res.json({ ok: true });
 }
 
@@ -360,13 +368,13 @@ app.post('/api/admin/quiz/:id/top10-judge', admin, (req, res) => act(req, res, q
 }));
 app.delete('/api/admin/quiz/:id/player/:pid', admin, (req, res) => {
   db.prepare('DELETE FROM players WHERE id=? AND quiz_id=?').run(req.params.pid, req.params.id);
-  broadcast(getQuiz(req.params.id)); res.json({ ok: true });
+  broadcast(getQuizById(req.params.id)); res.json({ ok: true });
 });
 
 // ---------- Socket.io ----------
 io.on('connection', sock => {
   sock.on('join', ({ code: c, token }) => {
-    const quiz = getQuiz(c);
+    const quiz = getQuizByCode(c);
     if (!quiz) return;
     sock.join(room(quiz));
     let pid = null;
@@ -385,4 +393,4 @@ if (fs.existsSync(dist)) {
   app.get(/^\/(?!api|uploads|socket\.io).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
 }
 
-server.listen(PORT, () => console.log(`Pubquiz server op http://localhost:${PORT} (admin key: ${ADMIN_KEY})`));
+server.listen(PORT, () => console.log(`Pubquiz server op http://localhost:${server.address().port}`));

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { connect, state, connected } from '../socket';
+import { connect, leave, state, connected } from '../socket';
 import { api } from '../api';
 import Scoreboard from '../components/Scoreboard.vue';
 import RoundIntro from '../components/RoundIntro.vue';
@@ -28,6 +28,13 @@ onMounted(async () => {
   connect(code, session.value.token);
 });
 
+function switchPlayer() {
+  sessionStorage.removeItem('pq_joined');
+  localStorage.removeItem('pq_session');
+  leave();
+  router.replace('/');
+}
+
 const s = computed(() => state.value);
 const myScore = computed(() => s.value?.scores.find(x => x.player_id === session.value?.player_id));
 const locked = computed(() => !s.value?.question_open || s.value?.phase !== 'question');
@@ -46,7 +53,7 @@ async function submit(payload: any) {
       <div class="flex items-center justify-between mb-4 pt-2">
         <div>
           <p class="font-bold">{{ session?.name }}
-            <button @click="sessionStorage.removeItem('pq_joined'); router.replace('/')"
+            <button @click="switchPlayer"
               class="ml-2 text-[10px] text-white/30 underline font-normal">wissel</button>
           </p>
           <p class="text-xs" :class="connected ? 'text-green-400' : 'text-pink'">{{ connected ? '● verbonden' : '○ verbinden…' }}</p>

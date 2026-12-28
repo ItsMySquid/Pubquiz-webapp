@@ -9,6 +9,7 @@ const key = ref(''); const quizzes = ref<any[]>([]); const title = ref(''); cons
 
 onMounted(() => { if (keyOk.value) load(); });
 function saveKey() { localStorage.setItem('pq_admin_key', key.value); keyOk.value = true; load(); }
+function logout() { localStorage.removeItem('pq_admin_key'); keyOk.value = false; quizzes.value = []; }
 async function load() { try { quizzes.value = await api.admin.quizzes(); } catch (e: any) { err.value = e.message; keyOk.value = false; } }
 async function del(q: any) {
   if (!window.confirm(`Quiz "${q.title}" definitief verwijderen?`)) return;
@@ -54,7 +55,7 @@ async function create() {
           </div>
           <p v-if="!quizzes.length" class="text-white/40 text-center py-8">Nog geen quizzen</p>
         </div>
-        <button @click="localStorage.removeItem('pq_admin_key'); keyOk = false" class="mt-8 text-xs text-white/30">uitloggen</button>
+        <button @click="logout" class="mt-8 text-xs text-white/30">uitloggen</button>
       </template>
     </div>
   </div>

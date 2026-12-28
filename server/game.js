@@ -4,13 +4,17 @@ export const ROUND_TYPES = ['general', 'funda', 'hitster', 'quotes', 'moments', 
 
 const J = (s, fb = {}) => { try { return JSON.parse(s); } catch { return fb; } };
 
-export function getQuiz(idOrCode) {
-  const q = isNaN(+idOrCode)
-    ? db.prepare('SELECT * FROM quizzes WHERE code = ?').get(String(idOrCode).toUpperCase())
-    : db.prepare('SELECT * FROM quizzes WHERE id = ?').get(+idOrCode);
-  if (!q) return null;
-  q.settings = J(q.settings, {});
-  return q;
+function parseQuiz(q) {
+  return q ? { ...q, settings: J(q.settings, {}) } : null;
+}
+
+export function getQuizById(id) {
+  if (!/^[1-9]\d*$/.test(String(id)) || !Number.isSafeInteger(Number(id))) return null;
+  return parseQuiz(db.prepare('SELECT * FROM quizzes WHERE id = ?').get(Number(id)));
+}
+
+export function getQuizByCode(code) {
+  return parseQuiz(db.prepare('SELECT * FROM quizzes WHERE code = ?').get(String(code).trim().toUpperCase()));
 }
 
 export function getRounds(quizId) {

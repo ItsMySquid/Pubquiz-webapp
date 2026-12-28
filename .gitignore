@@ -5,3 +5,6 @@ server/pubquiz.db*
 server/spotify.json
 server/server.log
 *.log
+test-results/
+playwright-report/
+.env

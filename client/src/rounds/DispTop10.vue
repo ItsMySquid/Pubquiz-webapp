@@ -32,7 +32,7 @@ const turnName = computed(() => g.value.order?.find((o: any) => o.id === g.value
     <div class="grid grid-cols-2 gap-x-8 gap-y-2 text-left mb-6">
       <div v-for="rank in count" :key="rank"
         :class="['flex items-center gap-3 p-3 rounded-xl',
-          revealed || found.has(rank) ? 'bg-panel2' : 'bg-panel',
+          revealed || foundAt(rank) ? 'bg-panel2' : 'bg-panel',
           revealed && !foundAt(rank) ? 'border border-pink/40 opacity-70' : '',
           foundAt(rank) && !revealed ? 'border border-green-400/40 slideup' : '']">
         <span class="text-2xl font-black w-10" :class="rank <= 3 ? 'text-neon' : 'text-white/40'">{{ rank }}</span>
