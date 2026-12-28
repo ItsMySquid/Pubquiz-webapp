@@ -73,7 +73,7 @@ export function scoreQuestion(quiz, round, question) {
     const pts = p.points ?? 10;
     for (const an of answers) {
       let s = an.score;
-      if (s === null || s === undefined || p.autoGrade !== false) {
+      if (s === null || s === undefined) {
         if (p.kind === 'mc') s = an.payload.choice === a.choice ? pts : 0;
         else {
           const accepted = [a.text, ...(a.aliases || [])].map(norm);
@@ -168,19 +168,24 @@ export function publicState(quiz, forPlayer = null) {
   const state = {
     code: quiz.code, title: quiz.title, status: quiz.status, phase: quiz.phase,
     round_idx: quiz.round_idx, question_idx: quiz.question_idx,
-    question_open: !!quiz.question_open,
+    question_open: !!quiz.question_open && (!quiz.question_deadline || Date.now() <= quiz.question_deadline + 500),
     question_ts: quiz.question_ts || 0,
+    question_deadline: quiz.question_deadline || 0,
+    server_time: Date.now(),
+    theme: quiz.settings.theme || {},
+    team_mode: quiz.settings.teamMode || 'teams',
     round: round ? { id: round.id, type: round.type, title: round.title, config: round.config } : null,
     question: sanitize(question),
-    question_count: questions.length,
+    question_count: questions.filter(q => q.payload.kind !== 'slide').length,
+    question_num: questions.slice(0, quiz.question_idx + 1).filter(q => q.payload.kind !== 'slide' && !q.payload.starter).length,
     round_count: rounds.length,
     players: getPlayers(quiz.id),
-    scores: getScores(quiz.id),
+    scores: ['scoreboard', 'finished'].includes(quiz.phase) ? getScores(quiz.id) : [],
     answer_count: question ? db.prepare('SELECT COUNT(*) c FROM answers WHERE question_id=?').get(question.id).c : 0,
   };
   if (round?.type === 'hitster') {
     // coöperatieve gedeelde tijdlijn + winstatus
-    const playable = questions.filter(x => !x.payload.starter);
+    const playable = questions.filter(x => !x.payload.starter && x.payload.kind !== 'slide');
     state.timeline = round.config.timeline || [];
     state.hitster_won = !!round.config.won;
     state.hitster_target = round.config.target ?? 10;
@@ -210,7 +215,7 @@ export function publicState(quiz, forPlayer = null) {
     state.me = pl ? { id: pl.id, name: pl.name, timeline: J(pl.timeline, []) } : null;
     if (question) {
       const mine = db.prepare('SELECT payload, score FROM answers WHERE question_id=? AND player_id=?').get(question.id, forPlayer);
-      state.my_answer = mine ? { payload: J(mine.payload, {}), score: mine.score } : null;
+      state.my_answer = mine ? { payload: J(mine.payload, {}), score: revealed ? mine.score : null } : null;
     }
     // spelers zien alleen hun eigen score tot de eindstand
     if (quiz.phase !== 'finished') state.scores = state.scores.filter(s => s.player_id === forPlayer);

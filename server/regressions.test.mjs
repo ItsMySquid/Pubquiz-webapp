@@ -6,27 +6,35 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
+import { createRequire } from 'node:module';
+const { io } = createRequire(new URL('../client/package.json', import.meta.url))('socket.io-client');
 
 const dir = await mkdtemp(path.join(tmpdir(), 'pubquiz-test-'));
 process.env.DATA_DIR = dir;
 const { default: db } = await import('./db.js');
 const game = await import('./game.js');
-const child = spawn(process.execPath, ['index.js'], {
-  cwd: import.meta.dirname,
-  env: { ...process.env, PORT: '0', ADMIN_KEY: 'regression-test-key' },
-  stdio: ['ignore', 'pipe', 'pipe'],
-});
-let output = '';
-child.stderr.on('data', chunk => { output += chunk; });
-const base = await new Promise((resolve, reject) => {
-  const timeout = setTimeout(() => reject(new Error('Server start timeout: ' + output)), 15000);
-  child.once('exit', code => { clearTimeout(timeout); reject(new Error('Server exited: ' + code + output)); });
-  child.stdout.on('data', chunk => {
-    output += chunk;
-    const match = output.match(/http:\/\/localhost:(\d+)/);
-    if (match && match[1] !== '0') { clearTimeout(timeout); resolve(match[0]); }
+const designs = await import('./designs.js');
+async function startServer() {
+  const child = spawn(process.execPath, ['index.js'], {
+    cwd: import.meta.dirname,
+    env: { ...process.env, PORT: '0', ADMIN_KEY: 'regression-test-key' },
+    stdio: ['ignore', 'pipe', 'pipe'],
   });
-});
+  let output = '';
+  child.stderr.on('data', chunk => { output += chunk; });
+  const base = await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('Server start timeout: ' + output)), 15000);
+    child.once('exit', code => { clearTimeout(timeout); reject(new Error('Server exited: ' + code + output)); });
+    child.stdout.on('data', chunk => {
+      output += chunk;
+      const match = output.match(/http:\/\/localhost:(\d+)/);
+      if (match && match[1] !== '0') { clearTimeout(timeout); resolve(match[0]); }
+    });
+  });
+  return { child, base };
+}
+let { child, base } = await startServer();
 after(async () => {
   child.kill();
   await once(child, 'exit');
@@ -47,6 +55,9 @@ const request = (url, method = 'GET', body) => fetch(base + url, {
 test('bug 2: numeric and exponent-like codes never resolve as ids; TEST00 remains valid', async () => {
   for (const code of ['482913', '12E345', 'TEST00']) {
     const { lastInsertRowid: id } = db.prepare('INSERT INTO quizzes (code,title) VALUES (?,?)').run(code, code);
+    db.prepare('INSERT INTO quiz_designs (id,title) VALUES (?,?)').run(id, code);
+    db.prepare('UPDATE quizzes SET design_id=? WHERE id=?').run(id, id);
+    db.prepare('INSERT INTO quiz_legacy_codes (quiz_id,code) VALUES (?,?)').run(id, code);
     assert.equal(game.getQuizByCode(code.toLowerCase()).id, id);
     assert.equal(game.getQuizById(String(id)).code, code);
     const response = await request('/api/state/' + code);
@@ -57,20 +68,25 @@ test('bug 2: numeric and exponent-like codes never resolve as ids; TEST00 remain
   for (let i = 0; i < 20; i++) {
     const response = await request('/api/admin/quizzes', 'POST', { title: 'Nieuw' });
     assert.equal(response.status, 200);
-    assert.match((await response.json()).code, /^[ABCDEFGHJKMNPQRSTUVWXYZ]{5}$/);
+    const quiz = await response.json();
+    assert.equal(quiz.code, undefined);
+    const round = await (await request(`/api/admin/quiz/${quiz.id}/rounds`, 'POST', { type: 'general' })).json();
+    await request(`/api/admin/round/${round.id}/questions`, 'POST', { payload: { kind: 'open', text: 'Test' }, answer: { text: 'Ja' } });
+    const session = await (await request(`/api/admin/quiz/${quiz.id}/sessions`, 'POST', {})).json();
+    assert.match(session.code, /^[ABCDEFGHJKMNPQRSTUVWXYZ]{5}$/);
   }
 });
 
 test('bug 3: editing a question without idx preserves its ordering', async () => {
   const quiz = game.getQuizByCode('TEST00');
-  const { lastInsertRowid: round } = db.prepare('INSERT INTO rounds (quiz_id,idx,type,title) VALUES (?,0,?,?)').run(quiz.id, 'general', 'Test');
-  const insert = db.prepare('INSERT INTO questions (round_id,idx) VALUES (?,?)');
+  const { lastInsertRowid: round } = db.prepare('INSERT INTO quiz_rounds (quiz_id,idx,type,title) VALUES (?,0,?,?)').run(quiz.design_id, 'general', 'Test');
+  const insert = db.prepare('INSERT INTO quiz_questions (round_id,idx) VALUES (?,?)');
   insert.run(round, 0);
   const { lastInsertRowid: question } = insert.run(round, 1);
   const response = await request('/api/admin/question/' + question, 'PUT', { payload: { text: 'Bewerkt' }, answer: { text: 'Ja' } });
   assert.equal(response.status, 200);
-  assert.equal(db.prepare('SELECT idx FROM questions WHERE id=?').get(question).idx, 1);
-  assert.equal(game.getQuestions(round)[1].payload.text, 'Bewerkt');
+  assert.equal(db.prepare('SELECT idx FROM quiz_questions WHERE id=?').get(question).idx, 1);
+  assert.equal(designs.designQuestions(round)[1].payload.text, 'Bewerkt');
 });
 
 let accountA, accountB, ownerQuiz;
@@ -112,16 +128,22 @@ test('rights: every quiz, round, question, answer and player management route re
   const q = ownerQuiz.id;
   const r = (await (await call(accountA.cookie, `/api/admin/quiz/${q}/rounds`, 'POST', { type: 'general', title: 'Kennis' })).json()).id;
   const x = (await (await call(accountA.cookie, `/api/admin/round/${r}/questions`, 'POST', { payload: { text: 'Test' }, answer: { text: 'Ja' } })).json()).id;
+  const session = await (await call(accountA.cookie, `/api/admin/quiz/${q}/sessions`, 'POST', {})).json();
+  ownerQuiz.session = session.id;
+  ownerQuiz.code = session.code;
+  const runtimeQuestion = game.currentContext(game.getQuizById(session.id)).question.id;
   const p = (await (await call(null, '/api/join', 'POST', { code: ownerQuiz.code, name: 'Team A' })).json()).player_id;
-  const a = db.prepare('INSERT INTO answers (quiz_id,question_id,player_id) VALUES (?,?,?)').run(q, x, p).lastInsertRowid;
+  const a = db.prepare('INSERT INTO answers (quiz_id,question_id,player_id) VALUES (?,?,?)').run(session.id, runtimeQuestion, p).lastInsertRowid;
   const cases = [
     ['GET', `/quiz/${q}`], ['PUT', `/quiz/${q}`, { title: 'Gestolen' }], ['DELETE', `/quiz/${q}`],
     ['POST', `/quiz/${q}/rounds`, { type: 'general' }], ['PUT', '/rounds/reorder', { ids: [r] }],
     ['PUT', `/round/${r}`, { title: 'Gestolen' }], ['DELETE', `/round/${r}`],
     ['POST', `/round/${r}/questions`, {}], ['PUT', `/question/${x}`, {}], ['DELETE', `/question/${x}`],
-    ['GET', `/question/${x}/answers`], ['PUT', `/answer/${a}`, { score: 100 }],
-    ['POST', `/quiz/${q}/adjust`, { player_id: p, points: 100 }], ['DELETE', `/quiz/${q}/player/${p}`],
-    ...['lobby', 'start', 'next', 'close', 'reveal', 'scoreboard', 'finish', 'reset', 'goto', 'top10-judge'].map(action => ['POST', `/quiz/${q}/${action}`, {}]),
+    ['POST', `/quiz/${q}/duplicate`, {}], ['POST', `/round/${r}/duplicate`, {}], ['POST', `/question/${x}/duplicate`, {}],
+    ['PUT', '/questions/reorder', { ids: [x] }], ['POST', `/quiz/${q}/sessions`, {}], ['GET', `/quiz/${q}/sessions`],
+    ['GET', `/session/${session.id}`], ['GET', `/session/${session.id}/answers/${runtimeQuestion}`], ['PUT', `/answer/${a}`, { score: 100 }],
+    ['POST', `/session/${session.id}/adjust`, { player_id: p, points: 100 }], ['DELETE', `/session/${session.id}/player/${p}`],
+    ...['lobby', 'start', 'next', 'close', 'extend', 'reveal', 'scoreboard', 'finish', 'reset', 'goto', 'top10-judge'].map(action => ['POST', `/session/${session.id}/${action}`, {}]),
   ];
   for (const [method, url, body] of cases) {
     const response = await call(accountB.cookie, '/api/admin' + url, method, body);
@@ -182,7 +204,8 @@ test('migrations: upgrading an existing database twice preserves legacy data', a
     legacy = new DatabaseSync(file);
     assert.equal(legacy.prepare('SELECT title FROM quizzes WHERE id=42').get().title, 'Bewaard');
     assert.equal(legacy.prepare('SELECT owner_id FROM quizzes WHERE id=42').get().owner_id, null);
-    assert.equal(legacy.prepare('SELECT COUNT(*) n FROM migrations').get().n, 2);
+    assert.equal(legacy.prepare('SELECT COUNT(*) n FROM migrations').get().n, 3);
+    assert.equal(legacy.prepare('SELECT title FROM quiz_designs WHERE id=42').get().title, 'Bewaard');
     legacy.close();
   } finally { await rm(legacyDir, { recursive: true, force: true }); }
 });
@@ -196,6 +219,154 @@ test('maker CLI and export: ordinary user quizzes are never exported', async () 
   assert.ok(exported.some(q => q.code === 'TEST00'));
   assert.ok(exported.some(q => q.title === 'Maker'));
   assert.ok(!exported.some(q => q.title === 'Van A'));
+});
+
+async function buildQuiz(title, rounds, settings = {}) {
+  const quiz = await (await call(accountA.cookie, '/api/admin/quizzes', 'POST', { title, settings: { timerSeconds: 0, ...settings } })).json();
+  for (const questions of rounds) {
+    const round = await (await call(accountA.cookie, `/api/admin/quiz/${quiz.id}/rounds`, 'POST', { type: 'general' })).json();
+    for (const question of questions) assert.equal((await call(accountA.cookie, `/api/admin/round/${round.id}/questions`, 'POST', question)).status, 200);
+  }
+  return quiz;
+}
+const action = (id, action, body = {}) => call(accountA.cookie, `/api/admin/session/${id}/${action}`, 'POST', body);
+const playerState = async (session, player) => (await call(null, `/api/state/${session.code}${player ? '?token=' + player.token : ''}`)).json();
+const mcQuestion = { payload: { kind: 'mc', text: 'Welke is goed?', options: ['Nee', 'Ja'], points: 10 }, answer: { choice: 1 } };
+
+test('acceptance 1-4 and bugs 4/7: full two-round game, slides, snapshot isolation and clean replay', async () => {
+  const quiz = await buildQuiz('Volledig spel', [[mcQuestion, { payload: { kind: 'slide', title: 'Pauze', text: 'Even wachten' } }], [{ payload: { kind: 'open', text: 'Zeg ja', points: 10 }, answer: { text: 'ja' } }]], { showScoreboard: false });
+  const session = await (await call(accountA.cookie, `/api/admin/quiz/${quiz.id}/sessions`, 'POST', {})).json();
+  const players = [];
+  for (const name of ['A', 'B', 'C']) players.push(await (await call(null, '/api/join', 'POST', { code: session.code, name })).json());
+  await action(session.id, 'start');
+  await action(session.id, 'next');
+  let state = await playerState(session);
+  assert.equal(state.question_count, 1);
+  assert.equal(state.question_num, 1);
+  assert.equal(state.question.answer, undefined);
+  assert.deepEqual(state.scores, []);
+  const original = designs.fullDesign(quiz.id).rounds[0].questions[0];
+  await call(accountA.cookie, `/api/admin/question/${original.id}`, 'PUT', { payload: { ...original.payload, text: 'Gewijzigd' }, answer: { choice: 0 } });
+  state = await playerState(session);
+  assert.equal(state.question.payload.text, 'Welke is goed?');
+  for (let i = 0; i < players.length; i++) assert.equal((await call(null, '/api/answer', 'POST', { token: players[i].token, payload: { choice: i < 2 ? 1 : 0 } })).status, 200);
+  await action(session.id, 'next');
+  assert.equal((await call(null, '/api/answer', 'POST', { token: players[0].token, payload: { choice: 0 } })).status, 400);
+  await action(session.id, 'next');
+  state = await playerState(session);
+  assert.equal(state.question.answer.choice, 1);
+  assert.deepEqual(state.scores, []);
+  await action(session.id, 'next');
+  state = await playerState(session);
+  assert.equal(state.phase, 'slide');
+  assert.equal(state.question_open, false);
+  await action(session.id, 'next');
+  assert.equal((await playerState(session)).phase, 'round_end');
+  await action(session.id, 'next');
+  await action(session.id, 'next');
+  for (let i = 0; i < players.length; i++) await call(null, '/api/answer', 'POST', { token: players[i].token, payload: { text: i === 0 ? 'ja' : 'nee' } });
+  await action(session.id, 'next');
+  await action(session.id, 'next');
+  await action(session.id, 'next');
+  await action(session.id, 'next');
+  state = await playerState(session);
+  assert.equal(state.phase, 'finished');
+  assert.deepEqual(state.scores.map(p => [p.name, p.score]), [['A', 20], ['B', 10], ['C', 0]]);
+  const replay = await (await call(accountA.cookie, `/api/admin/quiz/${quiz.id}/sessions`, 'POST', {})).json();
+  assert.notEqual(replay.code, session.code);
+  assert.deepEqual((await playerState(replay)).players, []);
+  assert.deepEqual((await playerState(session)).scores, state.scores);
+  assert.equal((await call(accountB.cookie, `/api/admin/session/${session.id}`)).status, 404);
+});
+
+test('acceptance 7: server deadline survives a restart and rejects an answer two seconds late', async () => {
+  const quiz = await buildQuiz('Timer', [[mcQuestion]], { timerSeconds: 1 });
+  const session = await (await call(accountA.cookie, `/api/admin/quiz/${quiz.id}/sessions`, 'POST', {})).json();
+  const player = await (await call(null, '/api/join', 'POST', { code: session.code, name: 'Timerteam' })).json();
+  await action(session.id, 'start');
+  await action(session.id, 'next');
+  const before = await playerState(session);
+  assert.ok(before.question_deadline > before.server_time);
+  const stopped = once(child, 'exit');
+  child.kill();
+  await stopped;
+  await delay(Math.max(0, before.question_deadline + 2000 - Date.now()));
+  ({ child, base } = await startServer());
+  const after = await playerState(session, player);
+  assert.equal(after.question_deadline, before.question_deadline);
+  assert.equal(after.question_open, false);
+  assert.equal((await call(null, '/api/answer', 'POST', { token: player.token, payload: { choice: 1 } })).status, 400);
+});
+
+test('timer: question and round overrides, no timer for slides/Top 10 and host adds 15 seconds', async () => {
+  const { openQuestion } = await import('./timer.js');
+  const quiz = { settings: { timerSeconds: 30 } };
+  const round = { type: 'general', config: { timerSeconds: 10 } };
+  assert.equal(openQuestion(quiz, round, { payload: { timerSeconds: 0 } }, 0).question_deadline, 0);
+  const timed = openQuestion(quiz, round, { payload: {} }, 0);
+  assert.equal(timed.question_deadline - timed.question_ts, 10000);
+  assert.equal(openQuestion(quiz, { ...round, type: 'top10' }, { payload: {} }, 0).question_deadline, 0);
+  assert.equal(openQuestion(quiz, round, { payload: { kind: 'slide' } }, 0).question_deadline, 0);
+  const design = await buildQuiz('Verlengen', [[mcQuestion]], { timerSeconds: 30 });
+  const session = await (await call(accountA.cookie, `/api/admin/quiz/${design.id}/sessions`, 'POST', {})).json();
+  await action(session.id, 'start'); await action(session.id, 'next');
+  const before = await playerState(session);
+  assert.equal((await action(session.id, 'extend')).status, 200);
+  assert.equal((await playerState(session)).question_deadline, before.question_deadline + 15000);
+  await action(session.id, 'close');
+  assert.equal((await playerState(session)).question_open, false);
+  await action(session.id, 'scoreboard');
+  assert.equal((await playerState(session)).phase, 'scoreboard');
+  await action(session.id, 'next');
+  assert.equal((await playerState(session)).phase, 'question');
+});
+
+test('bug 9 and acceptance 8: player receives only personalized socket state, no answers or secret scores', async () => {
+  const quiz = await buildQuiz('Socketprivacy', [[mcQuestion]], { showScoreboard: false });
+  const session = await (await call(accountA.cookie, `/api/admin/quiz/${quiz.id}/sessions`, 'POST', {})).json();
+  const player = await (await call(null, '/api/join', 'POST', { code: session.code, name: 'Privé' })).json();
+  const socket = io(base, { transports: ['websocket'], forceNew: true });
+  try {
+    await once(socket, 'connect');
+    const first = once(socket, 'state');
+    socket.emit('join', { code: session.code, token: player.token });
+    assert.equal((await first)[0].me.id, player.player_id);
+    const messages = [];
+    socket.on('state', value => messages.push(value));
+    await action(session.id, 'start');
+    await action(session.id, 'next');
+    await call(null, '/api/answer', 'POST', { token: player.token, payload: { choice: 1 } });
+    await delay(150);
+    assert.equal(messages.length, 3);
+    for (const message of messages) {
+      assert.equal(message.me.id, player.player_id);
+      assert.deepEqual(message.scores, []);
+      assert.equal(message.question?.answer, undefined);
+      assert.ok(message.my_answer?.score == null);
+    }
+    assert.equal((await call(null, `/api/state/${ownerQuiz.code}?token=${player.token}`)).status, 401);
+  } finally { socket.disconnect(); }
+});
+
+test('acceptance 12: sixty concurrent players join and answer without loss', async t => {
+  const quiz = await buildQuiz('60 deelnemers', [[mcQuestion]]);
+  const session = await (await call(accountA.cookie, `/api/admin/quiz/${quiz.id}/sessions`, 'POST', {})).json();
+  const start = performance.now();
+  const players = await Promise.all(Array.from({ length: 60 }, async (_, i) => {
+    const response = await call(null, '/api/join', 'POST', { code: session.code, name: 'Team ' + i });
+    assert.equal(response.status, 200);
+    return response.json();
+  }));
+  const joinMs = performance.now() - start;
+  await action(session.id, 'start'); await action(session.id, 'next');
+  const latencies = await Promise.all(players.map(async player => {
+    const started = performance.now();
+    assert.equal((await call(null, '/api/answer', 'POST', { token: player.token, payload: { choice: 1 } })).status, 200);
+    return performance.now() - started;
+  }));
+  latencies.sort((a, b) => a - b);
+  assert.equal((await playerState(session)).answer_count, 60);
+  t.diagnostic(`60 gelijktijdige deelnemers: meedoen totaal ${joinMs.toFixed(1)} ms; antwoorden mediaan ${latencies[30].toFixed(1)} ms, p95 ${latencies[56].toFixed(1)} ms, maximum ${latencies[59].toFixed(1)} ms (lokale HTTP-test)`);
 });
 
 test('rate limits: registration and login attempts are bounded', async () => {

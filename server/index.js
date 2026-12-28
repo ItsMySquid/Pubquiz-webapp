@@ -12,6 +12,8 @@ import db from './db.js';
 import * as spotify from './spotify.js';
 import { identify, requireUser, requireMaker, registerAuth, sameOrigin, rateLimit } from './auth.js';
 import { authorizeAdmin } from './authorization.js';
+import { registerDesignApi } from './design-api.js';
+import { openQuestion, expired, closeExpired, isSlide } from './timer.js';
 import { getQuizById, getQuizByCode, getRounds, getQuestions, getPlayers, getScores, getAnswers, scoreQuestion, publicState, currentContext, ROUND_TYPES } from './game.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -38,14 +40,6 @@ const upload = multer({ storage: multer.diskStorage({
   filename: (_req, _f, cb) => cb(null, crypto.randomBytes(24).toString('hex')),
 }), limits: { fileSize: 100 * 1024 * 1024, files: 1, fields: 0, parts: 1 } });
 app.use('/uploads', (_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); }, express.static(upDir));
-
-const code = () => {
-  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ';
-  let c;
-  do { c = Array.from({ length: 5 }, () => alphabet[crypto.randomInt(alphabet.length)]).join(''); }
-  while (db.prepare('SELECT 1 FROM quizzes WHERE code=?').get(c));
-  return c;
-};
 
 const room = q => 'quiz:' + q.id;
 function broadcast(quiz) {
@@ -105,7 +99,11 @@ app.get('/api/state/:code', (req, res) => {
   if (!quiz) return res.status(404).json({ error: 'Quiz niet gevonden' });
   let pid = null;
   const t = req.query.token;
-  if (t) { const p = db.prepare('SELECT id FROM players WHERE token=?').get(t); pid = p?.id ?? null; }
+  if (t) {
+    const p = db.prepare('SELECT id FROM players WHERE token=? AND quiz_id=?').get(t, quiz.id);
+    if (!p) return res.status(401).json({ error: 'Onbekende speler' });
+    pid = p.id;
+  }
   res.json(publicState(quiz, pid));
 });
 
@@ -116,7 +114,7 @@ app.post('/api/answer', (req, res) => {
   const p = db.prepare('SELECT * FROM players WHERE token=?').get(token);
   if (!p) return res.status(401).json({ error: 'Onbekende speler' });
   const quiz = getQuizById(p.quiz_id);
-  if (!quiz.question_open || quiz.phase !== 'question') return res.status(400).json({ error: 'Antwoorden gesloten' });
+  if (!quiz.question_open || quiz.phase !== 'question' || expired(quiz)) return res.status(400).json({ error: 'Antwoorden gesloten' });
   const { round, question } = currentContext(quiz);
   if (!question) return res.status(400).json({ error: 'Geen actieve vraag' });
 
@@ -164,88 +162,7 @@ app.post('/api/upload', admin, upload.single('file'), async (req, res, next) => 
   }
 });
 
-app.get('/api/admin/quizzes', admin, (req, res) => {
-  res.json(db.prepare('SELECT id,code,title,status,created_at FROM quizzes WHERE owner_id=? OR (owner_id IS NULL AND ?=?) ORDER BY id DESC').all(req.user.id, req.user.role, 'maker'));
-});
-
-app.post('/api/admin/quizzes', admin, (req, res) => {
-  const c = code();
-  const r = db.prepare(`INSERT INTO quizzes (code,title,settings,owner_id) VALUES (?,?,?,?)`)
-    .run(c, req.body.title || 'Pubquiz', JSON.stringify(req.body.settings || { scoreboardEvery: 2 }), req.user.id);
-  res.json({ id: r.lastInsertRowid, code: c });
-});
-
-app.get('/api/admin/quiz/:id', admin, (req, res) => {
-  const quiz = getQuizById(req.params.id);
-  if (!quiz) return res.status(404).json({ error: 'Niet gevonden' });
-  const rounds = getRounds(quiz.id).map(r => ({ ...r, questions: getQuestions(r.id) }));
-  res.json({ ...quiz, rounds, players: getPlayers(quiz.id), scores: getScores(quiz.id) });
-});
-
-app.put('/api/admin/quiz/:id', admin, (req, res) => {
-  const quiz = getQuizById(req.params.id);
-  if (!quiz) return res.status(404).json({ error: 'Niet gevonden' });
-  db.prepare('UPDATE quizzes SET title=?, settings=? WHERE id=?')
-    .run(req.body.title ?? quiz.title, JSON.stringify(req.body.settings ?? quiz.settings), quiz.id);
-  res.json({ ok: true });
-});
-
-app.post('/api/admin/quiz/:id/rounds', admin, (req, res) => {
-  const { type, title, config } = req.body || {};
-  if (!ROUND_TYPES.includes(type)) return res.status(400).json({ error: 'Ongeldig type' });
-  if (type !== 'general' && req.user.role !== 'maker') return res.status(403).json({ error: 'Deze spelmodus is alleen voor makers beschikbaar' });
-  const max = db.prepare('SELECT COALESCE(MAX(idx),-1) m FROM rounds WHERE quiz_id=?').get(req.params.id).m;
-  const r = db.prepare('INSERT INTO rounds (quiz_id,idx,type,title,config) VALUES (?,?,?,?,?)')
-    .run(req.params.id, max + 1, type, title || type, JSON.stringify(config || {}));
-  res.json({ id: r.lastInsertRowid });
-});
-
-app.put('/api/admin/rounds/reorder', admin, (req, res) => {
-  db.exec('BEGIN');
-  try { (req.body.ids || []).forEach((id, i) => db.prepare('UPDATE rounds SET idx=? WHERE id=?').run(i, id)); db.exec('COMMIT'); }
-  catch (e) { db.exec('ROLLBACK'); throw e; }
-  res.json({ ok: true });
-});
-
-app.put('/api/admin/round/:id', admin, (req, res) => {
-  db.prepare('UPDATE rounds SET title=?, config=? WHERE id=?')
-    .run(req.body.title, JSON.stringify(req.body.config ?? {}), req.params.id);
-  res.json({ ok: true });
-});
-app.delete('/api/admin/round/:id', admin, (req, res) => { db.prepare('DELETE FROM rounds WHERE id=?').run(req.params.id); res.json({ ok: true }); });
-app.delete('/api/admin/quiz/:id', admin, (req, res) => { db.prepare('DELETE FROM quizzes WHERE id=?').run(req.params.id); res.json({ ok: true }); });
-
-app.post('/api/admin/round/:id/questions', admin, (req, res) => {
-  const max = db.prepare('SELECT COALESCE(MAX(idx),-1) m FROM questions WHERE round_id=?').get(req.params.id).m;
-  const r = db.prepare('INSERT INTO questions (round_id,idx,payload,answer) VALUES (?,?,?,?)')
-    .run(req.params.id, max + 1, JSON.stringify(req.body.payload || {}), JSON.stringify(req.body.answer || {}));
-  res.json({ id: r.lastInsertRowid });
-});
-
-app.put('/api/admin/question/:id', admin, (req, res) => {
-  const question = db.prepare('SELECT * FROM questions WHERE id=?').get(req.params.id);
-  if (!question) return res.status(404).json({ error: 'Niet gevonden' });
-  db.prepare('UPDATE questions SET idx=?, payload=?, answer=? WHERE id=?')
-    .run(req.body.idx ?? question.idx, JSON.stringify(req.body.payload ?? JSON.parse(question.payload)), JSON.stringify(req.body.answer ?? JSON.parse(question.answer)), question.id);
-  res.json({ ok: true });
-});
-app.delete('/api/admin/question/:id', admin, (req, res) => { db.prepare('DELETE FROM questions WHERE id=?').run(req.params.id); res.json({ ok: true }); });
-
-app.get('/api/admin/question/:id/answers', admin, (req, res) => res.json(getAnswers(req.params.id)));
-
-app.put('/api/admin/answer/:id', admin, (req, res) => {
-  db.prepare('UPDATE answers SET score=? WHERE id=?').run(req.body.score, req.params.id);
-  const a = db.prepare('SELECT quiz_id FROM answers WHERE id=?').get(req.params.id);
-  if (a) broadcast(getQuizById(a.quiz_id));
-  res.json({ ok: true });
-});
-
-app.post('/api/admin/quiz/:id/adjust', admin, (req, res) => {
-  db.prepare('INSERT INTO adjustments (quiz_id,player_id,points,reason) VALUES (?,?,?,?)')
-    .run(req.params.id, req.body.player_id, req.body.points, req.body.reason || '');
-  broadcast(getQuizById(req.params.id));
-  res.json({ ok: true });
-});
+registerDesignApi(app, broadcast);
 
 // ---------- Game flow ----------
 function act(req, res, fn) {
@@ -286,15 +203,20 @@ function initTop10(quiz) {
   quiz.settings = s;
 }
 
-app.post('/api/admin/quiz/:id/lobby', admin, (req, res) => act(req, res, q => setQ(q, { status: 'lobby', phase: 'lobby' })));
-app.post('/api/admin/quiz/:id/start', admin, (req, res) => act(req, res, q => {
+app.post('/api/admin/session/:id/lobby', admin, (req, res) => act(req, res, q => setQ(q, { status: 'lobby', phase: 'lobby' })));
+app.post('/api/admin/session/:id/start', admin, (req, res) => act(req, res, q => {
   const { rounds } = currentContext(q);
   if (!rounds.length) return 'Geen rondes';
   if (rounds[0].type === 'hitster') initHitster(rounds[0]);
   setQ(q, { status: 'live', phase: 'round_intro', round_idx: 0, question_idx: 0, question_open: 0 });
 }));
-app.post('/api/admin/quiz/:id/next', admin, (req, res) => act(req, res, q => {
+app.post('/api/admin/session/:id/next', admin, (req, res) => act(req, res, q => {
   const { rounds, round, questions, question } = currentContext(q);
+  if (q.phase === 'scoreboard' && q.settings.scoreboardReturn) {
+    const phase = q.settings.scoreboardReturn;
+    delete q.settings.scoreboardReturn;
+    setQ(q, { phase, settings: JSON.stringify(q.settings) }); return;
+  }
   if (q.status === 'lobby') {
     if (round?.type === 'hitster') initHitster(round);
     setQ(q, { status: 'live', phase: 'round_intro', question_open: 0 }); return;
@@ -302,18 +224,18 @@ app.post('/api/admin/quiz/:id/next', admin, (req, res) => act(req, res, q => {
   if (q.phase === 'round_intro') {
     const first = round?.type === 'hitster' ? nextPlayable(questions) : 0;
     if (first < 0 || !questions.length) return 'Ronde heeft geen speelbare vragen';
-    if (round?.type === 'top10') initTop10(q);
-    if (round?.type === 'hitster') spotify.playQuestion(questions[first].answer);
-    setQ(q, { phase: 'question', question_idx: first, question_open: 1, question_ts: Date.now() }); return;
+    if (round?.type === 'top10' && !isSlide(questions[first])) initTop10(q);
+    if (round?.type === 'hitster' && !isSlide(questions[first])) spotify.playQuestion(questions[first].answer);
+    setQ(q, openQuestion(q, round, questions[first], first)); return;
   }
   if (q.phase === 'question' && q.question_open) { if (round?.type === 'hitster') spotify.pause(); setQ(q, { question_open: 0 }); return; }
   if (q.phase === 'question' && !q.question_open) { scoreQuestion(q, round, question); setQ(q, { phase: 'reveal' }); return; }
-  if (q.phase === 'reveal') {
+  if (q.phase === 'reveal' || q.phase === 'slide') {
     const ni = round?.type === 'hitster' ? nextPlayable(questions, q.question_idx) : q.question_idx + 1;
     if (ni >= 0 && ni < questions.length) {
-      if (round?.type === 'top10') initTop10(q);
-      if (round?.type === 'hitster') spotify.playQuestion(questions[ni].answer);
-      setQ(q, { phase: 'question', question_idx: ni, question_open: 1, question_ts: Date.now() });
+      if (round?.type === 'top10' && !isSlide(questions[ni])) initTop10(q);
+      if (round?.type === 'hitster' && !isSlide(questions[ni])) spotify.playQuestion(questions[ni].answer);
+      setQ(q, openQuestion(q, round, questions[ni], ni));
     }
     else setQ(q, { phase: 'round_end', question_open: 0 });
     return;
@@ -323,24 +245,32 @@ app.post('/api/admin/quiz/:id/next', admin, (req, res) => act(req, res, q => {
     if (next < rounds.length) {
       if (rounds[next].type === 'hitster') initHitster(rounds[next]);
       const every = q.settings.scoreboardEvery ?? 2;
-      if (q.phase === 'round_end' && next % every === 0) setQ(q, { phase: 'scoreboard' });
+      if (q.phase === 'round_end' && q.settings.showScoreboard !== false && every > 0 && next % every === 0) setQ(q, { phase: 'scoreboard' });
       else setQ(q, { phase: 'round_intro', round_idx: next, question_idx: 0 });
     } else setQ(q, { status: 'finished', phase: 'finished', question_open: 0 });
     return;
   }
   return 'Geen volgende stap';
 }));
-app.post('/api/admin/quiz/:id/close', admin, (req, res) => act(req, res, q => setQ(q, { question_open: 0 })));
-app.post('/api/admin/quiz/:id/reveal', admin, (req, res) => act(req, res, q => {
+app.post('/api/admin/session/:id/close', admin, (req, res) => act(req, res, q => setQ(q, { question_open: 0 })));
+app.post('/api/admin/session/:id/extend', admin, (req, res) => act(req, res, q => {
+  if (q.phase !== 'question' || !q.question_open || !q.question_deadline) return 'Geen actieve timer';
+  setQ(q, { question_deadline: q.question_deadline + 15000 });
+}));
+app.post('/api/admin/session/:id/reveal', admin, (req, res) => act(req, res, q => {
   const { round, question } = currentContext(q);
   if (!question) return 'Geen vraag';
   setQ(q, { question_open: 0 });
   scoreQuestion(q, round, question);
   setQ(q, { phase: 'reveal' });
 }));
-app.post('/api/admin/quiz/:id/scoreboard', admin, (req, res) => act(req, res, q => setQ(q, { phase: 'scoreboard', question_open: 0 })));
-app.post('/api/admin/quiz/:id/finish', admin, (req, res) => act(req, res, q => setQ(q, { status: 'finished', phase: 'finished', question_open: 0 })));
-app.post('/api/admin/quiz/:id/reset', admin, (req, res) => act(req, res, q => {
+app.post('/api/admin/session/:id/scoreboard', admin, (req, res) => act(req, res, q => {
+  if (q.phase === 'finished' || q.phase === 'scoreboard') return 'De stand is al zichtbaar';
+  q.settings.scoreboardReturn = q.phase;
+  setQ(q, { phase: 'scoreboard', question_open: 0, settings: JSON.stringify(q.settings) });
+}));
+app.post('/api/admin/session/:id/finish', admin, (req, res) => act(req, res, q => setQ(q, { status: 'finished', phase: 'finished', question_open: 0 })));
+app.post('/api/admin/session/:id/reset', admin, (req, res) => act(req, res, q => {
   db.prepare('DELETE FROM answers WHERE quiz_id=?').run(q.id);
   db.prepare('DELETE FROM adjustments WHERE quiz_id=?').run(q.id);
   db.prepare("UPDATE players SET timeline='[]' WHERE quiz_id=?").run(q.id);
@@ -352,10 +282,10 @@ app.post('/api/admin/quiz/:id/reset', admin, (req, res) => act(req, res, q => {
   db.prepare('UPDATE quizzes SET settings=? WHERE id=?').run(JSON.stringify(s), q.id);
   setQ(q, { status: 'lobby', phase: 'lobby', round_idx: 0, question_idx: 0, question_open: 0 });
 }));
-app.post('/api/admin/quiz/:id/goto', admin, (req, res) => act(req, res, q =>
+app.post('/api/admin/session/:id/goto', admin, (req, res) => act(req, res, q =>
   setQ(q, { phase: req.body.phase || q.phase, round_idx: req.body.round_idx ?? q.round_idx, question_idx: req.body.question_idx ?? q.question_idx, question_open: req.body.question_open ? 1 : 0, question_ts: req.body.question_open ? Date.now() : q.question_ts })));
 // Top 10: host beoordeelt een gok — goed = kies plek, fout = leven kwijt
-app.post('/api/admin/quiz/:id/top10-judge', admin, (req, res) => act(req, res, q => {
+app.post('/api/admin/session/:id/top10-judge', admin, (req, res) => act(req, res, q => {
   const g = q.settings.top10;
   if (!g?.pending) return 'Geen open gok';
   const { round, question } = currentContext(q);
@@ -393,7 +323,7 @@ app.post('/api/admin/quiz/:id/top10-judge', admin, (req, res) => act(req, res, q
   q.settings.top10 = g;
   setQ(q, { settings: JSON.stringify(q.settings) });
 }));
-app.delete('/api/admin/quiz/:id/player/:pid', admin, (req, res) => {
+app.delete('/api/admin/session/:id/player/:pid', admin, (req, res) => {
   db.prepare('DELETE FROM players WHERE id=? AND quiz_id=?').run(req.params.pid, req.params.id);
   broadcast(getQuizById(req.params.id)); res.json({ ok: true });
 });
@@ -403,12 +333,15 @@ io.on('connection', sock => {
   sock.on('join', ({ code: c, token }) => {
     const quiz = getQuizByCode(c);
     if (!quiz) return;
-    sock.join(room(quiz));
+    closeExpired(broadcast);
     let pid = null;
     if (token) {
-      const p = db.prepare('SELECT id FROM players WHERE token=?').get(token);
-      if (p) { pid = p.id; sock.join(room(quiz) + ':p' + pid); }
+      const p = db.prepare('SELECT id FROM players WHERE token=? AND quiz_id=?').get(token, quiz.id);
+      if (!p) { sock.emit('join_error', { error: 'Onbekende speler' }); return; }
+      pid = p.id;
     }
+    for (const name of sock.rooms) if (name.startsWith('quiz:')) sock.leave(name);
+    sock.join(pid ? room(quiz) + ':p' + pid : room(quiz));
     sock.emit('state', publicState(quiz, pid));
   });
 });
@@ -426,4 +359,6 @@ app.use((error, _req, res, _next) => {
   res.status(status).json({ error: status === 413 ? 'Upload te groot of ongeldig; maximaal 10 MB per afbeelding en 100 MB per video' : status === 400 ? 'Ongeldig verzoek' : 'Er is iets misgegaan op de server' });
 });
 
+closeExpired(broadcast);
+setInterval(() => closeExpired(broadcast), 100).unref();
 server.listen(PORT, () => console.log(`Pubquiz server op http://localhost:${server.address().port}`));

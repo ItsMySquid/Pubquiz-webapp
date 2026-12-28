@@ -97,4 +97,42 @@ migrate(2, () => db.exec(`
   CREATE INDEX quizzes_owner ON quizzes(owner_id);
 `));
 
+migrate(3, () => db.exec(`
+  CREATE TABLE quiz_designs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    owner_id INTEGER REFERENCES users(id),
+    title TEXT NOT NULL,
+    settings TEXT NOT NULL DEFAULT '{}',
+    theme TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE TABLE quiz_rounds (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    quiz_id INTEGER NOT NULL REFERENCES quiz_designs(id) ON DELETE CASCADE,
+    idx INTEGER NOT NULL,
+    type TEXT NOT NULL,
+    title TEXT NOT NULL,
+    config TEXT NOT NULL DEFAULT '{}'
+  );
+  CREATE TABLE quiz_questions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    round_id INTEGER NOT NULL REFERENCES quiz_rounds(id) ON DELETE CASCADE,
+    idx INTEGER NOT NULL,
+    payload TEXT NOT NULL DEFAULT '{}',
+    answer TEXT NOT NULL DEFAULT '{}'
+  );
+  CREATE TABLE quiz_legacy_codes (
+    quiz_id INTEGER PRIMARY KEY REFERENCES quiz_designs(id) ON DELETE CASCADE,
+    code TEXT NOT NULL UNIQUE
+  );
+  INSERT INTO quiz_designs (id,owner_id,title,settings,created_at) SELECT id,owner_id,title,settings,created_at FROM quizzes;
+  INSERT INTO quiz_rounds SELECT * FROM rounds;
+  INSERT INTO quiz_questions SELECT * FROM questions;
+  INSERT INTO quiz_legacy_codes SELECT id,code FROM quizzes;
+  ALTER TABLE quizzes ADD COLUMN design_id INTEGER REFERENCES quiz_designs(id) ON DELETE CASCADE;
+  ALTER TABLE quizzes ADD COLUMN question_deadline INTEGER NOT NULL DEFAULT 0;
+  UPDATE quizzes SET design_id=id;
+  CREATE INDEX sessions_design ON quizzes(design_id);
+`));
+
 export default db;
