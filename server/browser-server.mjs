@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 const dir = await mkdtemp(path.join(tmpdir(), 'pubquiz-browser-'));
-const child = spawn(process.execPath, ['index.js'], { cwd: import.meta.dirname, env: { ...process.env, DATA_DIR: dir, PORT: '3009', ADMIN_KEY: '', PUBLIC_URL: 'http://127.0.0.1:5178' }, stdio: 'inherit' });
+const child = spawn(process.execPath, ['--experimental-sqlite', 'index.js'], { cwd: import.meta.dirname, env: { ...process.env, NODE_ENV: 'test', DATA_DIR: dir, PORT: '3009', ADMIN_KEY: '', PUBLIC_URL: 'http://127.0.0.1:5178' }, stdio: 'inherit' });
 let stopping = false;
 async function stop() {
   if (stopping) return;

@@ -59,6 +59,18 @@ test('bug 6: uitloggen ends the account session and clears the obsolete admin ke
   expect(await page.evaluate(() => localStorage.getItem('pq_admin_key'))).toBeNull();
 });
 
+test('timer: a wrong phone clock does not affect the server countdown', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const { createApp, h } = await import('/node_modules/.vite/deps/vue.js');
+    const { default: Countdown } = await import('/src/components/Countdown.vue');
+    Date.now = () => 9999999999999;
+    const root = document.createElement('div'); root.id = 'timer-test'; document.body.append(root);
+    createApp({ render: () => h(Countdown, { state: { phase: 'question', server_time: 1000, question_deadline: 31000 } }) }).mount(root);
+  });
+  await expect(page.locator('#timer-test')).toContainText('30 s');
+});
+
 for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
   test(`bug 8: lobby with thirty participants fits ${viewport.width}x${viewport.height} without scrolling`, async ({ page }) => {
     await page.setViewportSize(viewport);

@@ -33,6 +33,7 @@ export function useBuilder(id: string) {
     status.value = 'Opgeslagen';
   }
   async function flush() {
+    if (!quiz.value) return;
     clearTimeout(timeout);
     if (saving) return saving;
     saving = (async () => {

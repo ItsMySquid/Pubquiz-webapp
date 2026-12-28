@@ -28,3 +28,4 @@ router.beforeEach(async to => {
   if (to.meta.private && !account.value) return '/inloggen';
 });
 createApp(App).use(router).mount('#app');
+if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/service-worker.js').catch(() => {});

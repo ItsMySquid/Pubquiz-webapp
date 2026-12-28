@@ -9,7 +9,7 @@ async function capture(page, name, info) {
   await info.attach(name, { path: file, contentType: 'image/png' });
 }
 
-test('platform: create account and quiz in builder, play two rounds with screen and two phones, reconnect and verify final score', async ({ browser, page: host }, info) => {
+test('platform: create account and quiz in builder, play two rounds with screen and three phones, reconnect and verify final score', async ({ browser, page: host }, info) => {
   test.setTimeout(120000);
   const errors = [];
   host.on('pageerror', error => errors.push(error.message));
@@ -81,7 +81,7 @@ test('platform: create account and quiz in builder, play two rounds with screen 
   await screen.goto(screenUrl);
   const phones = [];
   const contexts = [screenContext];
-  for (const name of ['Team A', 'Team B']) {
+  for (const name of ['Team A', 'Team B', 'Team C']) {
     const context = await browser.newContext({ baseURL: 'http://127.0.0.1:5178', viewport: { width: 390, height: 844 } });
     contexts.push(context);
     const phone = await context.newPage();
@@ -92,7 +92,7 @@ test('platform: create account and quiz in builder, play two rounds with screen 
     await expect(phone.getByRole('heading', { name: 'Je doet mee', exact: true })).toBeVisible();
     phones.push(phone);
   }
-  await expect(screen.locator('.player-grid li')).toHaveCount(2);
+  await expect(screen.locator('.player-grid li')).toHaveCount(3);
   await capture(screen, 'groot-scherm-laptop', info);
   await capture(host, 'host-laptop', info);
   await host.getByRole('button', { name: 'Quiz starten', exact: true }).click();
@@ -104,6 +104,7 @@ test('platform: create account and quiz in builder, play two rounds with screen 
   await phones[0].setViewportSize({ width: 390, height: 844 });
   await phones[0].getByRole('button', { name: 'B. Ja', exact: true }).click();
   await phones[1].getByRole('button', { name: 'A. Nee', exact: true }).click();
+  await phones[2].getByRole('button', { name: 'A. Nee', exact: true }).click();
   await expect(phones[0].getByRole('status')).toContainText('Antwoord ontvangen');
   await phones[0].reload();
   await screen.reload();
@@ -132,7 +133,10 @@ test('platform: create account and quiz in builder, play two rounds with screen 
   await expect(phones[0].getByRole('heading', { name: 'Eindstand', exact: true })).toBeVisible();
   await expect(phones[0].getByText('1. Team A: 20 punten', { exact: true })).toBeVisible();
   await expect(phones[1].getByText('2. Team B: 0 punten', { exact: true })).toBeVisible();
+  await expect(phones[2].getByText('2. Team C: 0 punten', { exact: true })).toBeVisible();
   for (const phone of phones) expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await phones[0].setViewportSize({ width: 360, height: 780 });
+  expect(await phones[0].evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   expect(errors).toEqual([]);
   for (const context of contexts) await context.close();
 });

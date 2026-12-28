@@ -15,7 +15,7 @@ onMounted(async () => {
     connect(code);
     const config = await request('GET', '/api/config');
     let base = config.publicUrl || location.origin;
-    if (!config.publicUrl && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) base = (await request('GET', '/api/host')).url;
+    if (!config.publicUrl && location.hostname === 'localhost') base = (await request('GET', '/api/host')).url;
     joinUrl.value = base.replace(/\/$/, '') + '/speel/' + encodeURIComponent(code);
     qr.value = await QRCode.toDataURL(joinUrl.value, { width: 400, margin: 2 });
   } catch (err: any) { error.value = err.message; }

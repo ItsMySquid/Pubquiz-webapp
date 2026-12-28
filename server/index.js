@@ -16,6 +16,7 @@ import { registerDesignApi } from './design-api.js';
 import { openQuestion, expired, closeExpired, isSlide } from './timer.js';
 import { modes, catalog } from './modes/index.js';
 import { APP_NAME } from './config.js';
+import { displayOrigin } from './network.js';
 import { getQuizById, getQuizByCode, getRounds, getQuestions, getPlayers, getScores, getAnswers, scoreQuestion, publicState, currentContext, ROUND_TYPES } from './game.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,13 +24,16 @@ const PORT = process.env.PORT || 3000;
 const admin = requireUser;
 
 const app = express();
+app.set('trust proxy', 'loopback');
+app.disable('x-powered-by');
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: true } });
 
 app.use(express.json({ limit: '5mb' }));
-app.use('/api', sameOrigin, identify);
+app.use('/api', (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, sameOrigin, identify);
 registerAuth(app);
 app.get('/api/modes', (req, res) => res.json(catalog(req.user)));
+app.get('/api/manifest.webmanifest', (_req, res) => res.type('application/manifest+json').json({ id: '/', name: APP_NAME, short_name: APP_NAME, lang: 'nl', start_url: '/', scope: '/', display: 'standalone', icons: [192, 512].map(size => ({ src: `/icon-${size}.png`, sizes: `${size}x${size}`, type: 'image/png', purpose: 'any maskable' })) }));
 app.get('/api/config', (_req, res) => res.json({ name: APP_NAME, publicUrl: process.env.PUBLIC_URL || '' }));
 app.get('/api/health', (_req, res) => { db.prepare('SELECT 1').get(); res.json({ status: 'ok' }); });
 app.use('/api/admin', admin, authorizeAdmin);
@@ -68,23 +72,19 @@ app.post('/api/admin/spotify/device', admin, (req, res) => { spotify.forUser(req
 app.post('/api/admin/spotify/pause', admin, async (req, res) => { await spotify.forUser(req.user.id).pause(); res.json({ ok: true }); });
 app.delete('/api/admin/spotify', admin, (req, res) => { spotify.forUser(req.user.id).disconnect(); res.json({ ok: true }); });
 app.get('/api/spotify/auth', admin, requireMaker, (req, res) => {
-  const redirect = `${req.protocol}://${req.get('host')}/api/spotify/callback`;
+  const redirect = new URL('/api/spotify/callback', process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).href;
   const url = spotify.forUser(req.user.id).authUrl(redirect, req.user.id, /^\d+$/.test(String(req.query.quiz)) ? req.query.quiz : '');
   res.redirect(url);
 });
 app.get('/api/spotify/callback', admin, requireMaker, async (req, res) => {
   try {
-    const redirect = `${req.protocol}://${req.get('host')}/api/spotify/callback`;
+    const redirect = new URL('/api/spotify/callback', process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).href;
     const quizId = await spotify.forUser(req.user.id).handleCallback(String(req.query.code), redirect, String(req.query.state), req.user.id);
     res.redirect(quizId ? '/admin/quiz/' + quizId : '/admin');
   } catch (e) { res.status(500).send('Spotify koppelen mislukt: ' + e.message); }
 });
 
-app.get('/api/host', (_req, res) => {
-  const ifs = Object.values(os.networkInterfaces()).flat().filter(Boolean);
-  const lan = ifs.find(i => i.family === 'IPv4' && !i.internal);
-  res.json({ url: `http://${lan ? lan.address : 'localhost'}:${PORT}` });
-});
+app.get('/api/host', (req, res) => res.json({ url: displayOrigin(`${req.protocol}://${req.get('host')}`, process.env.PUBLIC_URL, os.networkInterfaces()) }));
 app.post('/api/join', rateLimit(240, 60 * 1000), (req, res) => {
   const { code: c, name } = req.body || {};
   const quiz = getQuizByCode(c);
@@ -301,4 +301,4 @@ app.use((error, _req, res, _next) => {
 
 closeExpired(broadcast);
 setInterval(() => closeExpired(broadcast), 100).unref();
-server.listen(PORT, () => console.log(`Pubquiz server op http://localhost:${server.address().port}`));
+server.listen(PORT, () => console.log(`${APP_NAME} server op http://localhost:${server.address().port}`));

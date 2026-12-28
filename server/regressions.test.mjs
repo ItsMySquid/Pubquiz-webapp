@@ -12,6 +12,8 @@ const { io } = createRequire(new URL('../client/package.json', import.meta.url))
 
 const dir = await mkdtemp(path.join(tmpdir(), 'pubquiz-test-'));
 process.env.DATA_DIR = dir;
+process.env.NODE_ENV = 'test';
+process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS || ''} --experimental-sqlite`;
 const { default: db } = await import('./db.js');
 const game = await import('./game.js');
 const designs = await import('./designs.js');
@@ -135,7 +137,7 @@ test('rights: every quiz, round, question, answer and player management route re
   const p = (await (await call(null, '/api/join', 'POST', { code: ownerQuiz.code, name: 'Team A' })).json()).player_id;
   const a = db.prepare('INSERT INTO answers (quiz_id,question_id,player_id) VALUES (?,?,?)').run(session.id, runtimeQuestion, p).lastInsertRowid;
   const cases = [
-    ['GET', `/quiz/${q}`], ['PUT', `/quiz/${q}`, { title: 'Gestolen' }], ['DELETE', `/quiz/${q}`],
+    ['GET', `/quiz/${q}`], ['GET', `/quiz/${q}/validation`], ['PUT', `/quiz/${q}`, { title: 'Gestolen' }], ['DELETE', `/quiz/${q}`],
     ['POST', `/quiz/${q}/rounds`, { type: 'general' }], ['PUT', '/rounds/reorder', { ids: [r] }],
     ['PUT', `/round/${r}`, { title: 'Gestolen' }], ['DELETE', `/round/${r}`],
     ['POST', `/round/${r}/questions`, {}], ['PUT', `/question/${x}`, {}], ['DELETE', `/question/${x}`],
@@ -143,7 +145,7 @@ test('rights: every quiz, round, question, answer and player management route re
     ['PUT', '/questions/reorder', { ids: [x] }], ['POST', `/quiz/${q}/sessions`, {}], ['GET', `/quiz/${q}/sessions`],
     ['GET', `/session/${session.id}`], ['GET', `/session/${session.id}/answers/${runtimeQuestion}`], ['PUT', `/answer/${a}`, { score: 100 }],
     ['POST', `/session/${session.id}/adjust`, { player_id: p, points: 100 }], ['DELETE', `/session/${session.id}/player/${p}`],
-    ...['lobby', 'start', 'next', 'close', 'extend', 'reveal', 'scoreboard', 'finish', 'reset', 'goto', 'top10-judge'].map(action => ['POST', `/session/${session.id}/${action}`, {}]),
+    ...['lobby', 'start', 'next', 'close', 'extend', 'reveal', 'scoreboard', 'finish', 'reset', 'goto', 'top10-judge', 'mode/judge'].map(action => ['POST', `/session/${session.id}/${action}`, {}]),
   ];
   for (const [method, url, body] of cases) {
     const response = await call(accountB.cookie, '/api/admin' + url, method, body);
@@ -311,12 +313,15 @@ test('timer: question and round overrides, no timer for slides/Top 10 and host a
   const session = await (await call(accountA.cookie, `/api/admin/quiz/${design.id}/sessions`, 'POST', {})).json();
   await action(session.id, 'start'); await action(session.id, 'next');
   const before = await playerState(session);
+  const host = await (await call(accountA.cookie, '/api/admin/session/' + session.id)).json();
+  assert.equal(host.question.id, before.question.id);
   assert.equal((await action(session.id, 'extend')).status, 200);
   assert.equal((await playerState(session)).question_deadline, before.question_deadline + 15000);
   await action(session.id, 'close');
   assert.equal((await playerState(session)).question_open, false);
   await action(session.id, 'scoreboard');
   assert.equal((await playerState(session)).phase, 'scoreboard');
+  assert.equal((await playerState(session)).question.answer, undefined);
   await action(session.id, 'next');
   assert.equal((await playerState(session)).phase, 'question');
 });
@@ -482,6 +487,14 @@ test('Spotify: maker configurations are isolated; ordinary users cannot control 
   assert.equal((await (await call(accountB.cookie, '/api/admin/spotify')).json()).configured, true);
   assert.equal((await (await request('/api/admin/spotify')).json()).configured, false);
   assert.equal((await call(accountA.cookie, '/api/admin/spotify/pause', 'POST', {})).status, 403);
+});
+
+test('runtime: health, production web client and install manifest remain separate API endpoints', async () => {
+  assert.deepEqual(await (await fetch(base + '/api/health')).json(), { status: 'ok' });
+  const page = await fetch(base + '/');
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /api\/manifest\.webmanifest/);
+  assert.equal((await fetch(base + '/api/onbekend')).status, 404);
 });
 
 test('rate limits: registration and login attempts are bounded', async () => {

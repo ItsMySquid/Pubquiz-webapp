@@ -3,6 +3,8 @@ client/dist/
 server/uploads/
 server/pubquiz.db*
 server/spotify.json
+server/spotify-*.json
+server/incoming/
 server/server.log
 *.log
 test-results/

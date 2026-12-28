@@ -80,7 +80,7 @@ async function pickDevice(e: Event) {
 </script>
 
 <template>
-  <div class="min-h-full p-4 lg:p-8 bg-[radial-gradient(ellipse_at_top,#1e2340,#0d0f1a)]">
+  <div class="min-h-full p-4 lg:p-8 bg-ink">
     <div v-if="quiz" class="max-w-5xl mx-auto">
       <div class="flex flex-wrap items-center gap-3 mb-6">
         <h1 class="text-3xl font-black text-neon">{{ quiz.title }}</h1>

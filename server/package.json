@@ -3,11 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node index.js",
-    "dev": "node --watch index.js",
-    "seed": "node seed.js",
-    "export": "node export.mjs",
-    "import": "node import.mjs"
+    "start": "node --experimental-sqlite index.js",
+    "dev": "node --experimental-sqlite --watch index.js",
+    "seed": "node --experimental-sqlite seed.js",
+    "export": "node --experimental-sqlite export.mjs",
+    "import": "node --experimental-sqlite import.mjs"
   },
   "dependencies": {
     "express": "^4.21.2",

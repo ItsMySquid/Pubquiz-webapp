@@ -41,7 +41,7 @@ async function submit(payload: any) {
 </script>
 
 <template>
-  <div class="min-h-full bg-[radial-gradient(ellipse_at_bottom,#1e2340,#0d0f1a)] p-4">
+  <div class="min-h-full bg-ink p-4">
     <div v-if="s" class="max-w-md mx-auto">
       <!-- header -->
       <div class="flex items-center justify-between mb-4 pt-2">

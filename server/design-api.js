@@ -12,7 +12,7 @@ export function registerDesignApi(app, broadcast) {
   app.post('/api/admin/quizzes', (req, res) => {
     const settings = { timerSeconds: 30, teamMode: 'teams', scoreboardEvery: 2, showScoreboard: true, ...(req.body.settings || {}) };
     if (!safeSettings(settings)) return res.status(400).json({ error: 'Ongeldige timer; gebruik 0 tot 3600 seconden' });
-    const result = db.prepare('INSERT INTO quiz_designs (owner_id,title,settings,theme) VALUES (?,?,?,?)').run(req.user.id, String(req.body.title || 'Pubquiz').slice(0, 200), json(settings), json(req.body.theme));
+    const result = db.prepare('INSERT INTO quiz_designs (owner_id,title,settings,theme) VALUES (?,?,?,?)').run(req.user.id, String(req.body.title || 'Nieuwe quiz').slice(0, 200), json(settings), json(req.body.theme));
     res.json({ id: result.lastInsertRowid });
   });
   app.get('/api/admin/quiz/:id', (req, res) => res.json(fullDesign(req.params.id)));
@@ -92,7 +92,11 @@ export function registerDesignApi(app, broadcast) {
   app.get('/api/admin/session/:id', (req, res) => {
     const session = getQuizById(req.params.id);
     const ctx = currentContext(session);
-    res.json({ ...session, state: publicState(session), rounds: ctx.rounds, round: ctx.round, question: ctx.question, next: ctx.questions[session.question_idx + 1] || null, answers: ctx.question ? getAnswers(ctx.question.id) : [], players: getPlayers(session.id), scores: getScores(session.id) });
+    const after = session.phase === 'round_intro' || session.status === 'lobby' ? -1 : session.question_idx;
+    const nextIndex = modes[ctx.round?.type]?.nextQuestionIndex?.(ctx.questions, after) ?? after + 1;
+    const nextRound = ctx.rounds[session.round_idx + 1] || null;
+    const next = session.phase === 'finished' ? null : ['round_end', 'scoreboard'].includes(session.phase) ? nextRound : ctx.questions[nextIndex] || nextRound;
+    res.json({ ...session, state: publicState(session), rounds: ctx.rounds, round: ctx.round, question: ctx.question, next, answers: ctx.question ? getAnswers(ctx.question.id) : [], players: getPlayers(session.id), scores: getScores(session.id) });
   });
   app.get('/api/admin/session/:id/answers/:qid', (req, res) => {
     if (!db.prepare('SELECT 1 FROM questions x JOIN rounds r ON r.id=x.round_id WHERE x.id=? AND r.quiz_id=?').get(req.params.qid, req.params.id)) return res.status(404).json({ error: 'Niet gevonden' });
