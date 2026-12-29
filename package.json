@@ -1,0 +1,22 @@
+{
+  "name": "pubquiz",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.5"
+  },
+  "scripts": {
+    "setup": "npm ci && npm --prefix server ci && npm --prefix client ci && npm --prefix client run build",
+    "start": "npm --prefix server start",
+    "test": "node --experimental-sqlite --test server/*.test.mjs && playwright test",
+    "test:server": "node --experimental-sqlite --test server/*.test.mjs",
+    "test:browser": "playwright test",
+    "maker": "node --experimental-sqlite server/account.mjs maker",
+    "wachtwoord": "node --experimental-sqlite server/account.mjs wachtwoord",
+    "export": "node --experimental-sqlite server/export.mjs",
+    "import": "node --experimental-sqlite server/import.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}

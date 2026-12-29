@@ -1,0 +1,36 @@
+import { norm, text } from '../shared.js';
+
+export default {
+  id: 'general', name: 'Algemene kennis', description: 'Meerkeuze, waar of niet waar en open vragen.',
+  status: 'beschikbaar', timerAllowed: true,
+  explanation: 'De vraag staat op het grote scherm en op de telefoon. De deelnemer tikt een antwoord aan, of typt het bij een open vraag, voordat de tijd om is. Als de host het antwoord onthult, ziet de deelnemer de punten.',
+  guide: {
+    "fill": "Vraagtekst, vraagsoort (meerkeuze met 2 tot 6 opties, waar of niet waar, of open vraag), het juiste antwoord en eventueel punten, afbeelding of video.",
+    "score": "Een goed antwoord levert de punten van de vraag op. Bij een open vraag telt alleen het ingevulde antwoord, hoofdletters maken niet uit."
+  },
+  rules: ['Beantwoord de vraag binnen de ingestelde tijd.', 'Een goed antwoord levert de ingestelde punten op.'],
+  validate({ payload: p, answer: a }) {
+    const errors = [];
+    if (!text(p.text)) errors.push('Vul de vraagtekst in.');
+    if (!['mc', 'boolean', 'open'].includes(p.kind)) errors.push('Kies een vraagsoort.');
+    if (['mc', 'boolean'].includes(p.kind)) {
+      if (!Array.isArray(p.options) || p.options.length < 2 || p.options.length > 6 || p.options.some(x => !text(x))) errors.push('Vul 2 tot 6 antwoordopties in.');
+      if (!Number.isInteger(a.choice) || a.choice < 0 || a.choice >= (p.options?.length || 0)) errors.push('Kies het juiste antwoord.');
+      if (p.kind === 'boolean' && p.options?.length !== 2) errors.push('Waar of niet waar heeft twee opties.');
+    } else if (!text(a.text)) errors.push('Vul het juiste antwoord in.');
+    if (p.points !== undefined && (!Number.isFinite(p.points) || p.points < 0)) errors.push('Punten moeten een positief getal of nul zijn.');
+    return errors;
+  },
+  score({ question, answers, db }) {
+    const p = question.payload, a = question.answer;
+    const upd = db.prepare('UPDATE answers SET score=? WHERE id=?');
+    for (const an of answers) {
+      let score = an.score;
+      if (score === null || score === undefined) {
+        const correct = ['mc', 'boolean'].includes(p.kind) ? an.payload.choice === a.choice : [a.text, ...(a.aliases || [])].map(norm).includes(norm(an.payload.text));
+        score = correct ? p.points ?? 10 : 0;
+      }
+      upd.run(score, an.id);
+    }
+  },
+};

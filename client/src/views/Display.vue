@@ -2,26 +2,21 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import QRCode from 'qrcode';
+import { brand } from '../api';
 import { connect, state } from '../socket';
 import Scoreboard from '../components/Scoreboard.vue';
 import RoundIntro from '../components/RoundIntro.vue';
-import DispGeneral from '../rounds/DispGeneral.vue';
-import DispFunda from '../rounds/DispFunda.vue';
-import DispHitster from '../rounds/DispHitster.vue';
-import DispQuotes from '../rounds/DispQuotes.vue';
-import DispMoments from '../rounds/DispMoments.vue';
-import DispTop10 from '../rounds/DispTop10.vue';
+import { displayComponents as comps } from '../modes';
 
 const route = useRoute();
 const base = ref(location.origin);
 const qr = ref('');
-const comps: Record<string, any> = { general: DispGeneral, funda: DispFunda, hitster: DispHitster, quotes: DispQuotes, moments: DispMoments, top10: DispTop10 };
 
 onMounted(async () => {
   const code = route.params.code as string;
   connect(code);
   try { base.value = (await fetch('/api/host').then(r => r.json())).url; } catch { /* val terug op origin */ }
-  qr.value = await QRCode.toDataURL(`${base.value}/play/${code}`, { width: 400, margin: 2, color: { dark: '#0d0f1a', light: '#f0b429' } });
+  qr.value = await QRCode.toDataURL(`${base.value}/play/${code}`, { width: 400, margin: 2 });
 });
 
 const s = computed(() => state.value);
@@ -52,7 +47,7 @@ function fmtAnswer(type: string | undefined, q: any, p: any): string {
 </script>
 
 <template>
-  <div class="min-h-full bg-[radial-gradient(ellipse_at_center,#1e2340,#0d0f1a)] p-10 flex flex-col">
+  <div class="min-h-full bg-ink p-10 flex flex-col">
     <div v-if="s" class="flex-1 flex flex-col">
       <div class="relative flex items-center justify-between mb-1">
         <p class="text-xl font-black text-neon tracking-widest">{{ s.title }}</p>
@@ -68,7 +63,7 @@ function fmtAnswer(type: string | undefined, q: any, p: any): string {
         <!-- LOBBY -->
         <div v-if="s.phase === 'lobby'" key="lobby" class="flex-1 flex items-center gap-12">
           <div class="flex-1">
-            <h1 class="text-7xl font-black text-neon glow mb-6">PUBQUIZ</h1>
+            <h1 class="text-7xl font-black text-neon glow mb-6">{{ brand }}</h1>
             <p class="text-3xl text-white/70 mb-8">Scan de QR-code of ga naar<br /><b class="text-cyan">{{ base }}/play/{{ s.code }}</b></p>
             <p class="text-5xl font-black tracking-[.3em] bg-panel2 inline-block px-8 py-4 rounded-2xl border border-white/10">{{ s.code }}</p>
           </div>

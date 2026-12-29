@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="360" viewBox="0 0 200 360" role="img" aria-labelledby="asset-title"><title id="asset-title">Man met oranje overshirt</title><g stroke="#2c201d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+ <g id="shadow" stroke="none"><ellipse cx="99" cy="346" rx="65" ry="9" fill="#27170d" opacity=".24"/></g>
+ 
+ <g id="legs"><path d="M69 206H128L132 265 126 326H103L98 262 91 326H66L66 267Z" fill="#293b3a"/><path d="M97 224 98 262M76 229 72 310M121 233 119 307" fill="none" stroke="#ffffff" stroke-opacity=".12"/>
+ <path d="M65 319H92L94 340Q87 346 58 342L57 334Z" fill="#f4e3c8"/><path d="M102 320H127L139 334V342H103Z" fill="#f4e3c8"/><path d="M58 339H92M105 339H136" stroke="#3e3028"/><path d="M72 328h12m26 0h12" stroke="#fff1d2" stroke-width="2"/>
+ </g>
+ <g id="arm-free"><path d="M70 135Q51 138 47 165L45 198 61 214" fill="none" stroke="#e6ab7d" stroke-width="21"/><path d="M71 130 58 132 46 161 67 172 80 144Z" fill="#ef682e"/><path d="M59 202q-7 1-6 10l10 12q5 3 10-3l1-12Z" fill="#e6ab7d"/><path d="m61 210 5 6" stroke="#c77e58" stroke-width="2"/></g>
+ <g id="body"><path d="M81 118Q99 111 117 118L134 134 128 218Q102 226 66 216L64 140Z" fill="#ef682e"/><path d="M78 120 96 132 118 118 109 146 91 145Z" fill="#f3dfb9"/><path d="M70 151 70 213Q79 218 85 219L82 151Z" fill="#bb4324" stroke="none"/><path d="M97 145v70" fill="none" stroke="#bb4324" stroke-width="2.5"/><path d="M107 154h15v20h-15Z" fill="#bb4324" stroke-width="2"/><path d="M108 157h13" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/><circle cx="99" cy="165" r="1.7" fill="#2c201d" stroke="none"/><circle cx="99" cy="187" r="1.7" fill="#2c201d" stroke="none"/></g>
+ <g id="arm-drink"><path d="M126 135Q143 132 146 154L152 174 163 137" fill="none" stroke="#e6ab7d" stroke-width="19"/><path d="M127 133 138 132 147 157 128 164 119 144Z" fill="#ef682e"/><g transform="translate(164 130)"><g id="object-glass" stroke-width="2.5"><path d="M10-27H18Q25-27 24-16T13-8" fill="none" stroke="#f1d8ac" stroke-width="4"/><path d="M-11-34H14L11 1H-8Z" fill="#edc57d"/><path d="M-7-23H10L8-3H-5Z" fill="#d58e2e" stroke="none"/><path d="M-12-30q-5-10 3-11 3-6 9-2 7-5 10 2 8-1 6 11Z" fill="#fff0cf"/><path d="M-2-20V-9M4-24V-13" stroke="#f6d88e" stroke-width="2"/></g><path d="M-9-3q4-8 9-4l6 5q3 10-5 13-7 1-12-5" fill="#e6ab7d"/></g></g>
+ <g id="head"><path d="M85 99h29v25q-14 16-29 0Z" fill="#e6ab7d"/><path d="M85 100h29v12q-19 8-29-2Z" fill="#c77e58" stroke="none"/>
+ <path d="M69 62q-12-4-12 9t13 14M128 62q13-4 13 9t-13 14" fill="#e6ab7d"/>
+ <path d="M67 52Q68 25 99 26T132 52L130 82Q126 109 101 114 75 111 69 88Z" fill="#e6ab7d"/>
+ <path d="M125 54 128 78Q124 101 105 109 123 108 130 83L132 54Z" fill="#c77e58" stroke="none"/>
+ <path d="M70 81q8 11 15 9l13 6 17-6 15-11-3 17q-8 18-26 20-20-4-26-18Z" fill="#462c25"/><path d="M86 90q13 13 26 0" fill="none" stroke="#e6ab7d" stroke-width="5"/>
+ <path d="M63 75 58 51 66 40 61 25Q79 29 91 13L95 27Q114 12 128 25L121 33Q145 33 137 56L132 76 123 71 120 47Q94 63 72 49L71 76Z" fill="#462c25"/><path d="M76 37q21 6 36-8" fill="none" stroke="#735044" stroke-width="3"/>
+ <path d="M77 66q8-5 15-1M108 65q8-4 15 1" fill="none" stroke="#462c25" stroke-width="3.5"/>
+ <path d="M79 77q5-4 10 0M110 77q5-4 10 0" fill="none"/>
+ 
+ <path d="m101 76-3 11 7 1" fill="none" stroke="#c77e58" stroke-width="2.5"/>
+ 
+ <path d="M87 95q14 6 27-1-5 13-15 12-9-1-12-11Z" fill="#fff0d6" stroke-width="2"/>
+ 
+ 
+ </g></g></svg>

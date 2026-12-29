@@ -80,7 +80,7 @@ async function pickDevice(e: Event) {
 </script>
 
 <template>
-  <div class="min-h-full p-4 lg:p-8 bg-[radial-gradient(ellipse_at_top,#1e2340,#0d0f1a)]">
+  <div class="min-h-full p-4 lg:p-8 bg-ink">
     <div v-if="quiz" class="max-w-5xl mx-auto">
       <div class="flex flex-wrap items-center gap-3 mb-6">
         <h1 class="text-3xl font-black text-neon">{{ quiz.title }}</h1>
@@ -147,7 +147,7 @@ async function pickDevice(e: Event) {
                 </div>
                 <div v-if="openQ === q.id" class="p-3 border-t border-white/10">
                   <QuestionForm :type="round.type" :modelValue="{ payload: q.payload, answer: q.answer }" :players="quiz.players" :people="round.config.people"
-                    @save="d => { saveQ(q.id, d, round.id); openQ = null }"
+                    @save="d => { round && saveQ(q.id, d, round.id); openQ = null }"
                     @delete="api.admin.deleteQuestion(q.id).then(load); openQ = null" />
                   <div v-if="answers.length && openQ === q.id" class="mt-4 space-y-1">
                     <p class="text-xs text-white/40 mb-1">Ingezonden antwoorden (score aanpasbaar):</p>
@@ -162,7 +162,7 @@ async function pickDevice(e: Event) {
               </div>
               <div v-if="openQ === -1" class="p-3 rounded-xl bg-panel border border-neon/30">
                 <QuestionForm :type="round.type" :modelValue="{ payload: {}, answer: {} }" :players="quiz.players" :people="round.config.people"
-                  @save="d => { saveQ('new', d, round.id); openQ = null }" @delete="openQ = null" />
+                  @save="d => { round && saveQ('new', d, round.id); openQ = null }" @delete="openQ = null" />
               </div>
               <button v-else @click="openQ = -1" class="w-full py-2 rounded-xl border border-dashed border-white/20 text-white/60 hover:border-neon/50">+ Vraag toevoegen</button>
             </div>

@@ -1,0 +1,42 @@
+mobiele breedte startpagina: 390
+Algemene kennis | vraag 1 | Team Tap 10, Team Borrel 0, Team Bitterbal 0
+Algemene kennis | vraag 2 | Team Tap 20, Team Borrel 10, Team Bitterbal 0
+Algemene kennis | vraag 3 | Team Tap 30, Team Borrel 10, Team Bitterbal 0
+Algemene kennis | vraag 4 | Team Tap 40, Team Borrel 20, Team Bitterbal 0
+Algemene kennis | vraag 5 | Team Tap 50, Team Borrel 20, Team Bitterbal 0
+Top 10 | vraag 1 | Team Tap 60, Team Borrel 29, Team Bitterbal 8
+Top 10 | vraag 2 | Team Tap 70, Team Borrel 38, Team Bitterbal 16
+Top 10 | vraag 3 | Team Tap 80, Team Borrel 47, Team Bitterbal 24
+Top 10 | vraag 4 | Team Tap 90, Team Borrel 56, Team Bitterbal 32
+Top 10 | vraag 5 | Team Tap 100, Team Borrel 65, Team Bitterbal 40
+Funda Taxatie | vraag 1 | Team Tap 110, Team Borrel 75, Team Bitterbal 40
+Funda Taxatie | vraag 2 | Team Tap 120, Team Borrel 85, Team Bitterbal 40
+Funda Taxatie | vraag 3 | Team Tap 130, Team Borrel 95, Team Bitterbal 40
+Funda Taxatie | vraag 4 | Team Tap 140, Team Borrel 105, Team Bitterbal 40
+Funda Taxatie | vraag 5 | Team Tap 150, Team Borrel 115, Team Bitterbal 40
+Hitster | vraag 3 | Team Tap 151, Team Borrel 116, Team Bitterbal 40 | tijdlijn 3
+Hitster | vraag 4 | Team Tap 152, Team Borrel 117, Team Bitterbal 40 | tijdlijn 4
+Hitster | vraag 5 | Team Tap 153, Team Borrel 118, Team Bitterbal 40 | tijdlijn 5
+Hitster | vraag 6 | Team Tap 154, Team Borrel 119, Team Bitterbal 40 | tijdlijn 6
+Hitster | vraag 7 | Team Tap 155, Team Borrel 120, Team Bitterbal 40 | tijdlijn 7
+Hitster | vraag 8 | Team Tap 156, Team Borrel 121, Team Bitterbal 40 | tijdlijn 8
+Hitster | vraag 9 | Team Tap 157, Team Borrel 122, Team Bitterbal 40 | tijdlijn 9
+Hitster | vraag 10 | Team Tap 158, Team Borrel 123, Team Bitterbal 40 | tijdlijn 10 GEWONNEN
+Hitster | vraag 11 | Team Tap 159, Team Borrel 124, Team Bitterbal 40 | tijdlijn 11 GEWONNEN
+Hitster | vraag 12 | Team Tap 160, Team Borrel 125, Team Bitterbal 40 | tijdlijn 12 GEWONNEN
+Hitster | vraag 13 | Team Tap 161, Team Borrel 126, Team Bitterbal 40 | tijdlijn 13 GEWONNEN
+Hitster | vraag 14 | Team Tap 162, Team Borrel 127, Team Bitterbal 40 | tijdlijn 14 GEWONNEN
+Hitster | vraag 15 | Team Tap 163, Team Borrel 128, Team Bitterbal 40 | tijdlijn 15 GEWONNEN
+Hitster | vraag 16 | Team Tap 164, Team Borrel 129, Team Bitterbal 40 | tijdlijn 16 GEWONNEN
+Hitster | vraag 17 | Team Tap 165, Team Borrel 130, Team Bitterbal 40 | tijdlijn 17 GEWONNEN
+Hitster | vraag 18 | Team Tap 166, Team Borrel 131, Team Bitterbal 40 | tijdlijn 18 GEWONNEN
+Hitster | vraag 19 | Team Tap 167, Team Borrel 132, Team Bitterbal 40 | tijdlijn 19 GEWONNEN
+Hitster | vraag 20 | Team Tap 168, Team Borrel 133, Team Bitterbal 40 | tijdlijn 20 GEWONNEN
+Hitster | vraag 21 | Team Tap 169, Team Borrel 134, Team Bitterbal 40 | tijdlijn 21 GEWONNEN
+Van wie is deze quote? | vraag 1 | Team Tap 179, Team Borrel 144, Team Bitterbal 40
+Van wie is deze quote? | vraag 2 | Team Tap 189, Team Borrel 154, Team Bitterbal 40
+Beste momenten | vraag 1 | Team Tap 189, Team Borrel 154, Team Bitterbal 40
+Beste momenten | vraag 2 | Team Tap 189, Team Borrel 154, Team Bitterbal 40
+Beste momenten | vraag 3 | Team Tap 189, Team Borrel 154, Team Bitterbal 40
+EINDSTAND: 1. Team Tap 189, 2. Team Borrel 154, 3. Team Bitterbal 40
+browserfouten: geen

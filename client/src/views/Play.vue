@@ -1,20 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { connect, state, connected } from '../socket';
+import { connect, leave, state, connected } from '../socket';
 import { api } from '../api';
 import Scoreboard from '../components/Scoreboard.vue';
 import RoundIntro from '../components/RoundIntro.vue';
-import PlayGeneral from '../rounds/PlayGeneral.vue';
-import PlayFunda from '../rounds/PlayFunda.vue';
-import PlayHitster from '../rounds/PlayHitster.vue';
-import PlayQuotes from '../rounds/PlayQuotes.vue';
-import PlayMoments from '../rounds/PlayMoments.vue';
-import PlayTop10 from '../rounds/PlayTop10.vue';
+import { phoneComponents as roundComps } from '../modes';
 
 const route = useRoute(); const router = useRouter();
 const session = ref<any>(null); const err = ref('');
-const roundComps: Record<string, any> = { general: PlayGeneral, funda: PlayFunda, hitster: PlayHitster, quotes: PlayQuotes, moments: PlayMoments, top10: PlayTop10 };
 
 onMounted(async () => {
   const code = route.params.code as string;
@@ -28,6 +22,13 @@ onMounted(async () => {
   connect(code, session.value.token);
 });
 
+function switchPlayer() {
+  sessionStorage.removeItem('pq_joined');
+  localStorage.removeItem('pq_session');
+  leave();
+  router.replace('/');
+}
+
 const s = computed(() => state.value);
 const myScore = computed(() => s.value?.scores.find(x => x.player_id === session.value?.player_id));
 const locked = computed(() => !s.value?.question_open || s.value?.phase !== 'question');
@@ -40,13 +41,13 @@ async function submit(payload: any) {
 </script>
 
 <template>
-  <div class="min-h-full bg-[radial-gradient(ellipse_at_bottom,#1e2340,#0d0f1a)] p-4">
+  <div class="min-h-full bg-ink p-4">
     <div v-if="s" class="max-w-md mx-auto">
       <!-- header -->
       <div class="flex items-center justify-between mb-4 pt-2">
         <div>
           <p class="font-bold">{{ session?.name }}
-            <button @click="sessionStorage.removeItem('pq_joined'); router.replace('/')"
+            <button @click="switchPlayer"
               class="ml-2 text-[10px] text-white/30 underline font-normal">wissel</button>
           </p>
           <p class="text-xs" :class="connected ? 'text-green-400' : 'text-pink'">{{ connected ? '● verbonden' : '○ verbinden…' }}</p>

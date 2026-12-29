@@ -1,3 +1,9 @@
+import { ref } from 'vue';
+export const account = ref<any>(null);
+export const brand = ref('');
+export async function refreshAccount() { account.value = (await req('GET', '/api/account')).user; }
+export { req as request };
+
 const key = () => localStorage.getItem('pq_admin_key') || '';
 
 async function req(method: string, url: string, body?: any, isForm = false) {

@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/dist
+**/*.db
+**/*.db-*
+**/uploads
+**/incoming
+**/spotify*.json
+.env
+.env.*
+!.env.example
+test-results
+playwright-report
+docs
