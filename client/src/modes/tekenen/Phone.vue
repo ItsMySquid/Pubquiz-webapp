@@ -48,6 +48,7 @@ onBeforeUnmount(() => ctx = null);
 <template>
   <div v-if="question">
     <p class="text-lg font-bold mb-3">✏️ {{ q().text }}</p>
+    <img v-if="q().image" :src="q().image" class="w-full rounded-xl mb-3 max-h-36 object-cover blur-sm opacity-80" />
     <div v-if="!submitted">
       <div class="flex gap-2 mb-2 flex-wrap">
         <button v-for="c in colors" :key="c" @click="color = c"

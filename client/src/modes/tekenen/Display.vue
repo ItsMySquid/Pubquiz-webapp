@@ -2,12 +2,15 @@
 import MediaView from '../../components/MediaView.vue';
 const props = defineProps<{ question: any; results?: any[]; revealed?: boolean }>();
 const q = () => props.question?.payload || {};
+const isVideo = (src: string) => /\.(mp4|webm|mov|quicktime)/i.test(src || '');
 </script>
 
 <template>
   <div v-if="question" class="h-full flex flex-col">
     <p class="text-3xl font-black mb-4">✏️ Teken: <span class="text-neon">{{ q().text }}</span></p>
-    <MediaView v-if="q().image" :src="q().image" klass="max-h-40 rounded-xl mb-3 object-contain" />
+    <MediaView v-if="q().image && isVideo(q().image)" :src="q().image" klass="max-h-40 rounded-xl mb-3 object-contain" />
+    <img v-else-if="q().image" :src="q().image"
+      :class="['max-h-40 rounded-xl mb-3 object-contain transition-all duration-1000', revealed ? '' : 'blur-md opacity-70 scale-[0.98]']" />
     <template v-if="!revealed || !results?.length">
       <p class="text-white/50 text-xl mt-6">Iedereen tekent nu op zijn of haar telefoon…</p>
     </template>

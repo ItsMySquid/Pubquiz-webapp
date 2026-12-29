@@ -221,51 +221,51 @@
         "config": "{\"rules\":[\"Beschrijf wie of wat je op de foto ziet.\",\"De host keurt na of het antwoord telt.\",\"Goed = safe 🍻 · fout = 3 slokken.\"]}",
         "questions": [
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-06.jpg\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-07.jpg\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-08.jpg\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-09.jpg\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-10.jpg\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-11.jpg\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-12.jpg\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-13.jpg\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-14.jpg\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-15.jpg\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-16.jpg\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-17.jpg\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           }
         ]
