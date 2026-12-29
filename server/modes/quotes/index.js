@@ -1,10 +1,10 @@
 import { norm, required, text } from '../shared.js';
 
 export default {
-  id: 'quotes', name: 'Quotes', description: 'Raad van wie een uitspraak is.', status: 'test', timerAllowed: true,
+  id: 'quotes', name: 'Quotes', description: 'Raad van wie een uitspraak is.', status: 'test', timerAllowed: true, final: true,
   explanation: 'De uitspraak staat op het scherm. De deelnemer tikt op de telefoon aan wie het volgens hem of haar gezegd heeft. Bij de onthulling zie je de juiste naam.',
   guide: {
-    "fill": "De uitspraak, eventueel een datum of afbeelding, vier namen en welke de juiste afzender is.",
+    "fill": "De uitspraak, eventueel een datum of afbeelding, vier namen en welke de juiste afzender is, of alleen de juiste naam als deelnemers die zelf typen.",
     "score": "De juiste afzender levert de punten van de vraag op."
   },
   rules: ['Kies de juiste afzender van de quote.'],

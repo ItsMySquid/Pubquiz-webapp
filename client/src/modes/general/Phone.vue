@@ -1,25 +1,30 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
-const props = defineProps<{ question: any; locked: boolean; submitted: boolean; myAnswer?: any; onSubmit: (payload: any) => void }>();
-const text = ref('');
-const choice = ref<number | null>(null);
+import { computed, ref, watch } from 'vue';
+import PickList from '../../components/pub/PickList.vue';
+import AnswerBar from '../../components/pub/AnswerBar.vue';
+const props = defineProps<{ question: any; locked: boolean; myAnswer?: any; state?: any; onSubmit: (payload: any) => void }>();
+const p = computed(() => props.question?.payload || {});
+const choices = computed(() => ['mc', 'boolean'].includes(p.value.kind));
+const revealed = computed(() => props.state?.phase === 'reveal');
+const submitted = computed(() => !!props.myAnswer);
+const text = ref(''), choice = ref<number | null>(null);
 watch(() => [props.question?.id, props.myAnswer], () => {
-  text.value = props.myAnswer?.payload?.text || '';
-  choice.value = props.myAnswer?.payload?.choice ?? null;
+  if (!props.myAnswer) return;
+  text.value = props.myAnswer.payload?.text || '';
+  choice.value = props.myAnswer.payload?.choice ?? null;
 }, { immediate: true });
+const ready = computed(() => choices.value ? choice.value !== null : !!text.value.trim());
+function confirm() { if (ready.value) props.onSubmit(choices.value ? { choice: choice.value } : { text: text.value.trim() }); }
 </script>
 
 <template>
-  <div v-if="question" class="stack">
-    <h2>{{ question.payload.text }}</h2>
-    <div v-if="['mc', 'boolean'].includes(question.payload.kind)" class="stack">
-      <button v-for="(option, index) in question.payload.options" :key="index" :disabled="locked" :aria-pressed="choice === index" @click="choice = index; onSubmit({ choice: index })">{{ 'ABCDEF'[index] }}. {{ option }}</button>
-    </div>
-    <form v-else class="stack" @submit.prevent="text.trim() && onSubmit({ text: text.trim() })">
-      <label>Jouw antwoord<input v-model="text" :disabled="locked" maxlength="2000" /></label>
-      <button :disabled="locked || !text.trim()" type="submit">Antwoord versturen</button>
+  <div v-if="question" class="pub-phone">
+    <div class="pub-card question"><h2>{{ p.text }}</h2></div>
+    <PickList v-if="choices" :items="p.options.map((label: string, key: number) => ({ key, label, badge: 'ABCDEF'[key] + '.' }))" :picked="choice" :disabled="locked || submitted" :revealed="revealed" :correct="question.answer?.choice" @pick="choice = $event" />
+    <form v-else class="stack" @submit.prevent="confirm">
+      <label class="pub-field">Jouw antwoord<input v-model="text" :disabled="locked || submitted" maxlength="2000" autocomplete="off" /></label>
+      <p v-if="revealed" class="pub-card solution">Juiste antwoord: <strong>{{ question.answer?.text }}</strong></p>
     </form>
-    <p v-if="submitted" role="status">Antwoord ontvangen{{ locked ? '.' : '; je kunt het nog wijzigen.' }}</p>
-    <p v-if="locked">Antwoorden gesloten.</p>
+    <AnswerBar :label="choices ? 'Zet mijn antwoord vast' : 'Antwoord versturen'" :ready="ready" :submitted="submitted" :locked="locked" :revealed="revealed" :score="myAnswer?.score" @confirm="confirm" />
   </div>
 </template>

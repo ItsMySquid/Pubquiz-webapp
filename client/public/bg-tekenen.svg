@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+<defs><radialGradient id="lamp" cx="50%" cy="30%" r="75%"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs>
+<rect width="1280" height="720" fill="#2b1c14"/>
+<g fill="none" stroke="#fbeeda" stroke-opacity=".1" stroke-width="3" stroke-linecap="round"><path d="M70 150c40-60 90 40 130-10s70 30 90-20"/><path d="M1080 590c30-50 60 20 90-30s50 40 80 0"/><circle cx="1150" cy="170" r="46"/><path d="M1150 100v-24M1150 264v-24M1080 170h-24M1244 170h-24"/><path d="M90 560l60-90 60 90zM120 560v60h60v-60"/></g>
+<g transform="rotate(-28 190 320)"><rect x="80" y="308" width="200" height="22" rx="3" fill="#fb4a17" fill-opacity=".55"/><path d="M280 308l34 11-34 11z" fill="#fbeeda" fill-opacity=".45"/></g>
+<rect width="1280" height="720" fill="url(#lamp)"/>
+</svg>

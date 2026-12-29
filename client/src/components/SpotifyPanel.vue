@@ -39,7 +39,7 @@ onUnmounted(() => clearTimeout(timer));
   <Card class="stack" aria-label="Spotify">
     <h2>Muziek via Spotify</h2>
     <Message v-if="error" error>{{ error }}</Message>
-    <Message v-else-if="status?.connected && status.error" error>Het laatste nummer speelde niet: {{ status.error }}</Message>
+    <Message v-else-if="status?.connected && status.error" error>{{ status.error }}</Message>
 
     <template v-if="status && !status.connected">
       <details v-if="!status.configured" open>
@@ -60,7 +60,7 @@ onUnmounted(() => clearTimeout(timer));
     </template>
 
     <template v-else-if="status?.connected">
-      <p>Ingelogd. Muziek start vanzelf bij elke muziekvraag.</p>
+      <p>Ingelogd. Muziek start vanzelf bij elk nummer.</p>
       <label>Afspelen op
         <select :value="device" :disabled="busy" @change="chooseDevice">
           <option value="" disabled>{{ status.devices.length ? 'Kies een apparaat' : 'Open Spotify op je computer of telefoon' }}</option>

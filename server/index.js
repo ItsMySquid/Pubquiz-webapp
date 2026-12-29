@@ -3,6 +3,7 @@ import http from 'http';
 import { Server } from 'socket.io';
 import multer from 'multer';
 import { fileTypeFromFile } from 'file-type';
+import { stripMetadata } from './strip-metadata.js';
 import crypto from 'crypto';
 import path from 'path';
 import fs from 'fs';
@@ -160,6 +161,9 @@ app.post('/api/answer', (req, res) => {
     return res.json({ ok: true });
   }
 
+  if (modes[round.type]?.final && db.prepare('SELECT 1 FROM answers WHERE question_id=? AND player_id=?').get(question.id, p.id)) {
+    return res.status(400).json({ error: 'Je antwoord ligt al vast.' });
+  }
   db.prepare(`INSERT INTO answers (quiz_id,question_id,player_id,payload) VALUES (?,?,?,?)
     ON CONFLICT(question_id,player_id) DO UPDATE SET payload=excluded.payload`)
     .run(quiz.id, question.id, p.id, JSON.stringify(payload ?? {}));
@@ -180,6 +184,7 @@ app.post('/api/upload', admin, upload.single('file'), async (req, res, next) => 
       return res.status(tooLarge ? 413 : 415).json({ error: tooLarge ? 'Afbeeldingen mogen maximaal 10 MB zijn' : 'Gebruik een gangbare afbeelding of video; SVG en HTML zijn niet toegestaan' });
     }
     const filename = req.file.filename + '.' + type.ext;
+    if (type.mime.startsWith('image/')) await fs.promises.writeFile(req.file.path, stripMetadata(await fs.promises.readFile(req.file.path), type.mime));
     await fs.promises.rename(req.file.path, path.join(upDir, filename));
     res.json({ url: '/uploads/' + filename });
   } catch (error) {
@@ -192,10 +197,29 @@ registerDesignApi(app, broadcast);
 registerMakerApi(app);
 
 // ---------- Game flow ----------
+const hosts = new Map(); // wie elke sessie bedient, voor de muziek als de tijd vanzelf afloopt
+function revealQuestion(q) {
+  const { round, question } = currentContext(q);
+  // Een modus kan het onthullen zelf regelen, bijvoorbeeld pas na beoordelen.
+  if (question && modes[round.type]?.reveal) return modes[round.type].reveal(modeContext(q));
+  setQ(q, { question_open: 0 });
+  if (!question) return;
+  scoreQuestion(q, round, question);
+  setQ(q, { phase: 'reveal' });
+  modes[round.type]?.onReveal?.(modeContext(q));
+}
+function timeUp(q) {
+  q.host_id = hosts.get(q.id);
+  const mode = modes[currentContext(q).round?.type];
+  mode?.onClose?.(modeContext(q));
+  if (mode?.manualReveal) setQ(q, { question_open: 0 });
+  else revealQuestion(q);
+}
 function act(req, res, fn) {
   const quiz = getQuizById(req.params.id);
   if (!quiz) return res.status(404).json({ error: 'Niet gevonden' });
   quiz.host_id = req.user.id; // muziek speelt met het account van wie nu host
+  hosts.set(quiz.id, quiz.host_id);
   const err = fn(quiz);
   if (typeof err === 'string') return res.status(400).json({ error: err });
   broadcast(getQuizById(quiz.id));
@@ -245,14 +269,17 @@ app.post('/api/admin/session/:id/next', admin, (req, res) => act(req, res, q => 
     setQ(q, openSlide(q, round, questions[first], first)); return;
   }
   if (q.phase === 'question' && q.question_open) { modes[round?.type]?.onClose?.(modeContext(q)); setQ(q, { question_open: 0 }); return; }
-  if (q.phase === 'question' && !q.question_open) { scoreQuestion(q, round, question); setQ(q, { phase: 'reveal' }); return; }
+  if (q.phase === 'question' && !q.question_open && modes[round?.type]?.reveal) return modes[round.type].reveal(modeContext(q));
+  if (q.phase === 'question' && !q.question_open) { scoreQuestion(q, round, question); setQ(q, { phase: 'reveal' }); modes[round?.type]?.onReveal?.(modeContext(q)); return; }
+  if (q.phase === 'reveal' && modes[round?.type]?.unpublished?.({ quiz: q, question })) return modes[round.type].actions.publish(modeContext(q));
   if (q.phase === 'reveal' || q.phase === 'slide') {
-    const ni = modes[round?.type]?.nextQuestionIndex?.(questions, q.question_idx) ?? q.question_idx + 1;
+    const ni = modes[round?.type]?.isOver?.(modeContext(q)) ? -1 : modes[round?.type]?.nextQuestionIndex?.(questions, q.question_idx) ?? q.question_idx + 1;
     if (ni >= 0 && ni < questions.length) setQ(q, openSlide(q, round, questions[ni], ni));
     else setQ(q, { phase: 'round_end', question_open: 0 });
     return;
   }
   if (q.phase === 'round_end' || q.phase === 'scoreboard') {
+    if (q.phase === 'round_end') modes[round?.type]?.onLeaveRound?.(modeContext(q));
     const next = q.round_idx + 1;
     if (next < rounds.length) {
       initializeRound(q, rounds[next]);
@@ -270,18 +297,19 @@ app.post('/api/admin/session/:id/extend', admin, (req, res) => act(req, res, q =
   setQ(q, { question_deadline: q.question_deadline + 15000 });
 }));
 app.post('/api/admin/session/:id/reveal', admin, (req, res) => act(req, res, q => {
-  const { round, question } = currentContext(q);
-  if (!question) return 'Geen vraag';
-  setQ(q, { question_open: 0 });
-  scoreQuestion(q, round, question);
-  setQ(q, { phase: 'reveal' });
+  if (!currentContext(q).question) return 'Geen vraag';
+  return revealQuestion(q);
 }));
 app.post('/api/admin/session/:id/scoreboard', admin, (req, res) => act(req, res, q => {
   if (q.phase === 'finished' || q.phase === 'scoreboard') return 'De stand is al zichtbaar';
   q.settings.scoreboardReturn = q.phase;
   setQ(q, { phase: 'scoreboard', question_open: 0, settings: JSON.stringify(q.settings) });
 }));
-app.post('/api/admin/session/:id/finish', admin, (req, res) => act(req, res, q => setQ(q, { status: 'finished', phase: 'finished', question_open: 0 })));
+app.post('/api/admin/session/:id/finish', admin, (req, res) => act(req, res, q => {
+  const { round } = currentContext(q);
+  modes[round?.type]?.onLeaveRound?.(modeContext(q));
+  setQ(q, { status: 'finished', phase: 'finished', question_open: 0 });
+}));
 app.post('/api/admin/session/:id/reset', admin, (_req, res) => res.status(400).json({ error: 'Start een nieuwe spelsessie; de vorige uitslag blijft bewaard' }));
 app.post('/api/admin/session/:id/goto', admin, (req, res) => act(req, res, q =>
   setQ(q, { phase: req.body.phase || q.phase, round_idx: req.body.round_idx ?? q.round_idx, question_idx: req.body.question_idx ?? q.question_idx, question_open: req.body.question_open ? 1 : 0, question_ts: req.body.question_open ? Date.now() : q.question_ts })));
@@ -304,7 +332,7 @@ io.on('connection', sock => {
   sock.on('join', ({ code: c, token }) => {
     const quiz = getQuizByCode(c);
     if (!quiz) return;
-    closeExpired(broadcast);
+    closeExpired(broadcast, timeUp);
     let pid = null;
     if (token) {
       const p = db.prepare('SELECT id FROM players WHERE token=? AND quiz_id=?').get(token, quiz.id);
@@ -330,6 +358,6 @@ app.use((error, _req, res, _next) => {
   res.status(status).json({ error: status === 413 ? 'Upload te groot of ongeldig; maximaal 10 MB per afbeelding en 100 MB per video' : status === 400 ? 'Ongeldig verzoek' : 'Er is iets misgegaan op de server' });
 });
 
-closeExpired(broadcast);
-setInterval(() => closeExpired(broadcast), 100).unref();
+closeExpired(broadcast, timeUp);
+setInterval(() => closeExpired(broadcast, timeUp), 100).unref();
 server.listen(PORT, () => console.log(`${APP_NAME} server op http://localhost:${server.address().port}`));

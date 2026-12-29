@@ -1,24 +1,124 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { required, text } from '../shared.js';
 
+const DRAW_SECONDS = 90, GUESS_SECONDS = 45, MAX_IMAGE = 2 * 1024 * 1024;
+const uploads = () => path.join(process.env.DATA_DIR || fileURLToPath(new URL('../../', import.meta.url)), 'uploads');
+// De fase van de lopende tekening staat bij de spelsessie: kiezen, tekenen, raden.
+const sketchOf = (quiz, question) => quiz.settings.sketch?.q === question?.id ? quiz.settings.sketch : { q: question?.id, stage: 'pick' };
+const published = ({ quiz, question }) => !!quiz.settings.published?.includes(question.id);
+const save = (quiz, setQ, sketch, extra = {}) => { quiz.settings.sketch = sketch; setQ(quiz, { ...extra, settings: JSON.stringify(quiz.settings) }); };
+const clock = (seconds, fallback) => {
+  const now = Date.now(), length = Number(seconds ?? fallback);
+  return { question_open: 1, question_ts: now, question_deadline: length > 0 ? now + length * 1000 : 0 };
+};
+
+function store(dataUrl) {
+  const match = typeof dataUrl === 'string' && /^data:image\/png;base64,([A-Za-z0-9+/]+=*)$/.exec(dataUrl);
+  const data = match && Buffer.from(match[1], 'base64');
+  if (!data || data.length > MAX_IMAGE || data.toString('latin1', 1, 4) !== 'PNG') return null;
+  fs.mkdirSync(uploads(), { recursive: true });
+  const name = crypto.randomBytes(16).toString('hex') + '.png';
+  fs.writeFileSync(path.join(uploads(), name), data);
+  return '/uploads/' + name;
+}
+
+function hand({ quiz, question, player, payload, setQ }) {
+  const sketch = sketchOf(quiz, question);
+  if (player.id !== sketch.drawer) return 'Alleen de tekenaar tekent nu.';
+  const image = store(payload?.image);
+  if (!image) return 'De tekening kon niet worden ontvangen.';
+  save(quiz, setQ, { ...sketch, stage: 'guess', image }, clock(question.payload.guessSeconds, GUESS_SECONDS));
+}
+
+function publish({ quiz, question, db, setQ }) {
+  if (!question || quiz.phase !== 'question') return 'Er is niets te publiceren.';
+  const sketch = sketchOf(quiz, question);
+  if (sketch.stage !== 'guess') return 'Laat eerst tekenen en raden, of sla deze tekening over.';
+  if (quiz.question_open) return 'Sluit eerst de raadfase.';
+  if (db.prepare('SELECT 1 FROM answers WHERE question_id=? AND score IS NULL').get(question.id)) return 'Beoordeel eerst alle antwoorden.';
+  quiz.settings.published = [...new Set([...(quiz.settings.published || []), question.id])];
+  save(quiz, setQ, sketch, { phase: 'reveal', question_open: 0, question_deadline: 0 });
+}
+
 export default {
-  id: 'tekenen', name: 'Tekenronde', description: 'Deelnemers tekenen iets op hun telefoon; de host beoordeelt.',
-  status: 'test', timerAllowed: true,
-  explanation: 'Iedereen tekent de opdracht op de telefoon. Bij de onthulling staan alle tekeningen op het grote scherm; de host keurt per tekening goed of fout.',
+  id: 'tekenen', name: 'Tekenronde', description: 'Eén tekent een geheime opdracht, de rest raadt.',
+  status: 'test', timerAllowed: false,
+  noPenalty: true, manualReveal: true,
+  // Deze velden van de vraag blijven tot de onthulling weg bij iedereen.
+  secret: ['text', 'image'],
+  explanation: 'De host wijst een tekenaar aan die als enige de opdracht ziet. De tekening komt op het grote scherm en de rest raadt. Eén goed antwoord is genoeg.',
   guide: {
-    fill: 'De tekenopdracht (bijvoorbeeld "Teken een tractor") en eventueel punten.',
-    score: 'De host keurt elke tekening goed of fout; goed levert de punten van de vraag op.'
+    fill: 'De geheime tekenopdracht, eventueel andere goede antwoorden, tekentijd, raadtijd en punten.',
+    score: 'De host keurt elke gok goed of fout; wie goed raadt krijgt de punten.'
   },
-  rules: ['Teken de opdracht zo goed mogelijk op je telefoon.', 'De host beoordeelt alle tekeningen.'],
-  validate: ({ payload: p }) => required(text(p.text), 'Vul de tekenopdracht in.'),
-  // geen auto-score: tekeningen blijven 'nog te beoordelen' tot de host ze keurt
+  rules: ['Eén tekent, de rest raadt.', 'Minstens één goed: de host neemt een shotje.', 'Niemand goed: iedereen neemt een shotje.'],
+  validate({ payload: p }) {
+    return [
+      ...required(text(p.text), 'Vul de tekenopdracht in.'),
+      ...required([p.drawSeconds, p.guessSeconds].every(s => s === undefined || Number.isFinite(s) && s >= 0 && s <= 3600), 'Tijden moeten tussen 0 en 3600 seconden liggen.'),
+    ];
+  },
+  answer(context) {
+    const { quiz, question, player, payload, db } = context;
+    const sketch = sketchOf(quiz, question);
+    if (sketch.stage === 'pick') return 'Wacht tot de host een tekenaar kiest.';
+    if (sketch.stage === 'draw') return hand(context);
+    if (player.id === sketch.drawer) return 'Als tekenaar raad je niet mee.';
+    const guess = typeof payload?.text === 'string' ? payload.text.trim() : '';
+    if (!guess || guess.length > 100) return 'Typ wat je ziet, in maximaal 100 tekens.';
+    const added = db.prepare('INSERT OR IGNORE INTO answers (quiz_id,question_id,player_id,payload) VALUES (?,?,?,?)').run(quiz.id, question.id, player.id, JSON.stringify({ text: guess }));
+    if (!added.changes) return 'Je antwoord ligt al vast.';
+  },
+  // Is de tekentijd om of sloot de host, dan stuurt de telefoon alsnog wat er op papier staat.
+  lateAnswer(context) {
+    const { quiz, question } = context;
+    if (quiz.phase !== 'question' || sketchOf(quiz, question).stage !== 'draw') return 'Antwoorden gesloten';
+    return hand(context);
+  },
   score() {},
+  reveal: publish,
+  unpublished: context => !published(context),
+  onOpen({ quiz, question, setQ }) { save(quiz, setQ, { q: question.id, stage: 'pick' }); },
+  state({ quiz, question, state, forPlayer, db }) {
+    if (!question) return {};
+    const sketch = sketchOf(quiz, question);
+    const revealed = !!state.question?.answer;
+    const drawer = sketch.drawer ? db.prepare('SELECT id, name FROM players WHERE id=?').get(sketch.drawer) || null : null;
+    const out = { stage: sketch.stage, drawer, skipped: !!sketch.skipped };
+    if (sketch.stage === 'guess' && sketch.image) out.image = sketch.image;
+    if (revealed || forPlayer && forPlayer === sketch.drawer) out.assignment = sketch.text || question.payload.text;
+    if (revealed) out.winners = db.prepare('SELECT p.name FROM answers a JOIN players p ON p.id=a.player_id WHERE a.question_id=? AND a.score>0 ORDER BY p.name').all(question.id).map(row => row.name);
+    return { sketch: out };
+  },
+  // Alleen voor de host: opdrachten om uit te kiezen.
+  hostState: ({ questions }) => ({ prompts: [...new Set(questions.map(q => q.payload.text).filter(Boolean))] }),
   actions: {
-    // body: { player_id, verdict: 'good' | 'bad' }  → punten van de vraag of 0
-    award({ question, body, db }) {
-      if (!question) return 'Geen actieve vraag';
-      const pts = body.verdict === 'good' ? (question.payload.points ?? 10) : 0;
-      const r = db.prepare('UPDATE answers SET score=? WHERE question_id=? AND player_id=?').run(pts, question.id, body.player_id);
-      return r.changes ? undefined : 'Geen tekening van deze speler';
+    start({ quiz, question, body, db, setQ }) {
+      if (!question || quiz.phase !== 'question') return 'Geen tekening aan de beurt.';
+      const sketch = sketchOf(quiz, question);
+      if (sketch.stage === 'guess') return 'Er wordt al geraden.';
+      const player = db.prepare('SELECT id FROM players WHERE id=? AND quiz_id=?').get(body?.player_id ?? null, quiz.id);
+      if (!player) return 'Kies een tekenaar.';
+      const assignment = typeof body.text === 'string' && body.text.trim() ? body.text.trim() : question.payload.text;
+      if (assignment.length > 100) return 'De opdracht mag maximaal 100 tekens zijn.';
+      save(quiz, setQ, { q: question.id, stage: 'draw', drawer: player.id, text: assignment }, clock(question.payload.drawSeconds, DRAW_SECONDS));
+    },
+    judge({ quiz, question, body, db }) {
+      if (!question || sketchOf(quiz, question).stage !== 'guess') return 'Er zijn nog geen antwoorden.';
+      if (typeof body?.good !== 'boolean') return 'Kies goedkeuren of afkeuren.';
+      const points = body.good ? question.payload.points ?? 10 : 0;
+      const changed = db.prepare('UPDATE answers SET score=? WHERE id=? AND question_id=?').run(points, body.answer_id, question.id);
+      if (!changed.changes) return 'Dit antwoord hoort niet bij deze tekening.';
+    },
+    publish,
+    skip({ quiz, question, db, setQ }) {
+      if (!question || quiz.phase !== 'question') return 'Geen tekening aan de beurt.';
+      db.prepare('DELETE FROM answers WHERE question_id=?').run(question.id);
+      quiz.settings.published = [...new Set([...(quiz.settings.published || []), question.id])];
+      save(quiz, setQ, { q: question.id, stage: 'pick', skipped: true }, { phase: 'reveal', question_open: 0, question_deadline: 0 });
     },
   },
 };

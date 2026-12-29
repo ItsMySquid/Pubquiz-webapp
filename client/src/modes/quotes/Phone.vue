@@ -1,31 +1,28 @@
 <script setup lang="ts">
-import { ref, watch, computed } from 'vue';
-import MediaView from '../../components/MediaView.vue';
-const props = defineProps<{ question: any; people: string[]; locked: boolean; submitted: boolean; onSubmit: (p: any) => void }>();
-const pick = ref<string | null>(null);
-watch(() => props.question?.id, () => pick.value = null);
-const q = () => props.question?.payload || {};
-const options = computed(() => (q().options?.filter(Boolean).length ? q().options.filter(Boolean) : props.people));
+import { computed, ref, watch } from 'vue';
+import PickList from '../../components/pub/PickList.vue';
+import AnswerBar from '../../components/pub/AnswerBar.vue';
+const props = defineProps<{ question: any; people?: string[]; locked: boolean; myAnswer?: any; state?: any; onSubmit: (p: any) => void }>();
+const q = computed(() => props.question?.payload || {});
+const names = computed<string[]>(() => {
+  if (q.value.free) return [];
+  const own = (q.value.options || []).filter(Boolean);
+  return own.length ? own : props.people || [];
+});
+const revealed = computed(() => props.state?.phase === 'reveal');
+const submitted = computed(() => !!props.myAnswer);
+const sender = computed(() => props.question?.answer?.sender || '');
+const pick = ref('');
+watch(() => [props.question?.id, props.myAnswer], () => { if (props.myAnswer) pick.value = props.myAnswer.payload?.sender || ''; }, { immediate: true });
+function confirm() { if (pick.value.trim()) props.onSubmit({ sender: pick.value.trim() }); }
 </script>
 
 <template>
-  <div v-if="question">
-    <div class="p-4 rounded-2xl bg-panel2 border-l-4 border-pink mb-4">
-      <p class="text-lg italic">“{{ q().quote }}”</p>
-      <p v-if="q().date" class="text-white/40 text-xs mt-2">{{ q().date }}</p>
-    </div>
-    <MediaView v-if="q().image" :src="q().image" klass="w-full rounded-xl mb-4 max-h-44 object-cover" />
-    <p class="text-sm text-white/60 mb-2">Van wie is deze quote?</p>
-    <div class="grid grid-cols-2 gap-2">
-      <button v-for="n in options" :key="n" :disabled="locked"
-        @click="pick = n; onSubmit({ sender: n })"
-        :class="['py-3 rounded-xl border font-semibold transition',
-          pick === n ? 'bg-pink/20 border-pink text-pink' : 'bg-panel2 border-white/10 hover:border-pink/50',
-          locked ? 'opacity-60' : '']">
-        {{ n }}
-      </button>
-    </div>
-    <p v-if="submitted" class="mt-3 text-cyan text-sm">✓ Keuze verzonden</p>
-    <p v-if="locked" class="mt-2 text-pink text-sm">Stemmen gesloten</p>
+  <div v-if="question" class="pub-phone">
+    <figure class="quote-card"><blockquote>{{ q.quote }}</blockquote><figcaption v-if="q.date">{{ q.date }}</figcaption></figure>
+    <div v-if="revealed" class="speaker"><b aria-hidden="true">{{ sender.charAt(0).toUpperCase() }}</b><p><small>Gezegd door</small><strong>{{ sender }}</strong></p></div>
+    <PickList v-if="names.length" kind="name" :items="names.map(n => ({ key: n, label: n, badge: n.charAt(0).toUpperCase() }))" :picked="pick" :disabled="locked || submitted" :revealed="revealed" :correct="sender" @pick="pick = $event" />
+    <form v-else @submit.prevent="confirm"><label class="pub-field">Van wie is deze quote?<input v-model="pick" :disabled="locked || submitted" maxlength="200" autocomplete="off" placeholder="Naam" /></label></form>
+    <AnswerBar label="Zet mijn antwoord vast" :ready="!!pick.trim()" :submitted="submitted" :locked="locked" :revealed="revealed" :score="myAnswer?.score" @confirm="confirm" />
   </div>
 </template>

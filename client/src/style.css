@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./pub.css";
 
 @theme {
   --color-ink: var(--quiz-bg);
@@ -68,14 +69,27 @@ dialog::backdrop { background: var(--overlay); }
 .canvas-shell { width: 100%; height: 100%; position: relative; overflow: hidden; background: var(--quiz-bg); color: var(--quiz-text); }
 .slide-canvas { position: absolute; width: 1280px; height: 720px; padding: 28px; display: flex; flex-direction: column; gap: 16px; transform-origin: top left; font-size: 22px; background: var(--quiz-bg); background-size: cover; background-position: center; }
 .slide-canvas *, .phone-root .pop, .phone-root .slideup { animation: none !important; transition: none !important; }
+.slide-canvas header .timebar { flex: 1; margin: 0 24px; }
+.phone-root.game { display: flex; }
+.phone-root .timebar { height: 6px; box-shadow: none; }
+.phone-root .timebar-fill { background: var(--quiz-accent); box-shadow: none; }
+.phone-root .timebar.low .timebar-fill { background: #e11d48; }
+.phone-root .timebar-head { display: none; }
+.phone-root .timebar.low { animation: none; }
+.phone-game { flex: 1; min-width: 0; width: 100%; max-width: 560px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; gap: .7rem; padding: max(.8rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom)); }
+.phone-game > header p { display: flex; flex-direction: column; margin: 0; line-height: 1.25; min-width: 0; }
+.phone-game > header small { opacity: .75; }
+.phone-game .phone-score { align-items: flex-end; }
+.phone-score strong { font-family: var(--font-display); font-size: 1.5rem; }
+.phone-score button { min-height: 1.6rem; padding: 0 .5rem; font-size: .75rem; background: transparent; }
 .slide-canvas.board { padding: 20px; gap: 10px; }
-.slide-canvas.board header > span:last-child { display: none; }
 .slide-canvas.board header h1 { font-size: 22px; }
 .slide-canvas.board .penalty-note { padding: .25rem .8rem; font-size: 17px; }
 .slide-canvas.board .penalty-note strong { display: inline; margin-right: .4rem; }
 .slide-canvas.board .penalty-icon { font-size: 1.3em; }
 .slide-canvas header { display: flex; gap: 16px; justify-content: space-between; align-items: center; min-height: 48px; }
 .slide-canvas header h1 { font-size: 28px; }
+.slide-canvas header .counter { margin-left: auto; font-family: var(--font-display); font-weight: 800; font-size: 28px; white-space: nowrap; }
 .slide-canvas main { flex: 1; min-height: 0; position: relative; overflow: hidden; }
 .fitted-content { position: absolute; width: 100%; top: 50%; left: 50%; transform-origin: center; }
 .slide-canvas h2 { font-size: 42px; margin-bottom: 24px; }

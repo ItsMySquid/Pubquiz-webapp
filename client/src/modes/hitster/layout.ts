@@ -9,7 +9,8 @@ export function layoutBoard(count: number, width: number, height: number) {
   const n = Math.max(1, count);
   // In de ruimte tussen de platen staat het nummer van de plek; pas boven de 10 platen wordt die krapper.
   const gap = n <= 10 ? 36 : 22;
-  const size = Math.max(24, Math.min(232, Math.floor((width - 2 * EDGE - (n - 1) * gap) / n)));
+  let size = Math.max(24, Math.min(232, Math.floor((width - 2 * EDGE - (n - 1) * gap) / n)));
+  while (size > 24 && size + textHeight(size) > height) size--;
   const left = (width - n * size - (n - 1) * gap) / 2;
   const top = Math.max(0, (height - size - textHeight(size)) / 2);
   const line = top + size / 2;

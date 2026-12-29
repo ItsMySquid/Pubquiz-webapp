@@ -40,9 +40,9 @@ export function getPlayers(quizId) {
   return db.prepare('SELECT id, name, created_at FROM players WHERE quiz_id = ? ORDER BY created_at').all(quizId);
 }
 
-export function getScores(quizId) {
+export function getScores(quizId, skipQuestion = null) {
   const players = getPlayers(quizId);
-  const ans = db.prepare(`SELECT player_id, SUM(COALESCE(score,0)) s FROM answers WHERE quiz_id=? AND score IS NOT NULL GROUP BY player_id`).all(quizId);
+  const ans = db.prepare(`SELECT player_id, SUM(COALESCE(score,0)) s FROM answers WHERE quiz_id=? AND score IS NOT NULL AND question_id IS NOT ? GROUP BY player_id`).all(quizId, skipQuestion);
   const adj = db.prepare(`SELECT player_id, SUM(points) s FROM adjustments WHERE quiz_id=? GROUP BY player_id`).all(quizId);
   const map = {};
   for (const p of players) map[p.id] = 0;
@@ -67,6 +67,13 @@ export function scoreQuestion(quiz, round, question) {
   modes[round.type]?.score({ quiz, round, question, answers: getAnswers(question.id), db });
 }
 
+// Wat de host van de antwoorden ziet; bij anonieme rondes alleen wie er al geantwoord heeft.
+export function getHostAnswers(questionId) {
+  const answers = getAnswers(questionId);
+  const type = db.prepare('SELECT r.type FROM questions x JOIN rounds r ON r.id=x.round_id WHERE x.id=?').get(questionId)?.type;
+  return modes[type]?.anonymous ? answers.map(a => ({ id: a.id, player_id: a.player_id })) : answers;
+}
+
 // ---------- Public state (no correct answers until revealed) ----------
 
 const NO_ROUND = ['lobby', 'scoreboard', 'finished'];
@@ -84,6 +91,7 @@ export function publicState(quiz, forPlayer = null) {
     if (!q) return null;
     const out = { id: q.id, idx: q.idx, payload: q.payload };
     if (revealed) out.answer = q.answer;
+    else if (modes[round?.type]?.secret) out.payload = Object.fromEntries(Object.entries(q.payload).filter(([key]) => !modes[round.type].secret.includes(key)));
     return out;
   };
   const state = {
@@ -94,7 +102,7 @@ export function publicState(quiz, forPlayer = null) {
     question_deadline: quiz.question_deadline || 0,
     server_time: Date.now(),
     theme: { ...quiz.settings.theme, ...(NO_ROUND.includes(quiz.phase) ? null : round?.config.theme) },
-    penalty: round && !NO_ROUND.includes(quiz.phase) ? roundPenalty(quiz.settings, round.config) : null,
+    penalty: round && !NO_ROUND.includes(quiz.phase) && !modes[round.type]?.noPenalty ? roundPenalty(quiz.settings, round.config) : null,
     team_mode: quiz.settings.teamMode || 'teams',
     round: round ? { id: round.id, type: round.type, title: round.title, config: { ...round.config, rules: round.config.rules || modes[round.type]?.rules || [] } } : null,
     question: sanitize(question),
@@ -105,8 +113,11 @@ export function publicState(quiz, forPlayer = null) {
     scores: ['scoreboard', 'finished'].includes(quiz.phase) ? getScores(quiz.id) : [],
     answer_count: question ? db.prepare('SELECT COUNT(*) c FROM answers WHERE question_id=?').get(question.id).c : 0,
   };
-  Object.assign(state, modes[round?.type]?.state?.({ quiz, round, questions, question, state, db }));
-  if (revealed && question) {
+  Object.assign(state, modes[round?.type]?.state?.({ quiz, round, questions, question, state, db, forPlayer }));
+  // Sommige modi publiceren de uitslag pas na de onthulling.
+  const hidden = !!question && (quiz.phase === 'reveal' || quiz.phase === 'scoreboard' && quiz.settings.scoreboardReturn === 'reveal') && !!modes[round?.type]?.unpublished?.({ quiz, question });
+  if (quiz.phase === 'scoreboard' && question && modes[round?.type]?.unpublished?.({ quiz, question })) state.scores = getScores(quiz.id, question.id);
+  if (revealed && !hidden && question && !modes[round?.type]?.anonymous) {
     // per-vraag resultaten voor het publieksscherm
     const ans = getAnswers(question.id);
     const byPlayer = new Map(ans.map(a => [a.player_id, a]));
@@ -117,10 +128,14 @@ export function publicState(quiz, forPlayer = null) {
   }
   if (forPlayer) {
     const pl = db.prepare('SELECT * FROM players WHERE id=?').get(forPlayer);
-    state.me = pl ? { id: pl.id, name: pl.name, timeline: J(pl.timeline, []) } : null;
+    // De stand telt de lopende vraag pas mee na de onthulling, anders verraadt hij de uitslag.
+    // Top 10 is de uitzondering: daar keurt de host elke gok zichtbaar goed of fout.
+    let score = getScores(quiz.id).find(s => s.player_id === forPlayer)?.score || 0;
+    if ((!revealed || hidden) && question && round?.type !== 'top10') score -= db.prepare('SELECT COALESCE(score,0) s FROM answers WHERE question_id=? AND player_id=?').get(question.id, forPlayer)?.s || 0;
+    state.me = pl ? { id: pl.id, name: pl.name, timeline: J(pl.timeline, []), score } : null;
     if (question) {
       const mine = db.prepare('SELECT payload, score FROM answers WHERE question_id=? AND player_id=?').get(question.id, forPlayer);
-      state.my_answer = mine ? { payload: J(mine.payload, {}), score: revealed ? mine.score : null } : null;
+      state.my_answer = mine ? { payload: J(mine.payload, {}), score: revealed && !hidden ? mine.score : null } : null;
     }
     // spelers zien alleen hun eigen score tot de eindstand
     if (quiz.phase !== 'finished') state.scores = state.scores.filter(s => s.player_id === forPlayer);

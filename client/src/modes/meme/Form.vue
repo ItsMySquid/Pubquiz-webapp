@@ -7,8 +7,8 @@ const p = computed(() => props.modelValue.payload);
 
 <template>
   <div class="stack">
+    <label>Foto voor de meme</label>
     <MediaInput v-model="p.image" />
-    <label>Tekst bij de vraag (optioneel)<input v-model="p.text" placeholder="Bijv. Bedenk de beste caption" /></label>
-    <label>Punten voor de winnaar<input v-model.number="p.points" type="number" min="0" /></label>
+    <label>Punten per winnaar<input v-model.number="p.points" type="number" min="0" placeholder="10" /></label>
   </div>
 </template>

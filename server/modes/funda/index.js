@@ -1,19 +1,19 @@
 import { required, text } from '../shared.js';
 
 export default {
-  id: 'funda', name: 'Funda Taxatie', description: 'Raad de vraagprijs van een woning.', status: 'test', timerAllowed: true,
-  explanation: 'De deelnemer ziet de woning met plaats, oppervlakte en bouwjaar en tikt op de telefoon een van de vier prijzen aan. Bij de onthulling verschijnt de echte vraagprijs.',
+  id: 'funda', name: 'Funda Taxatie', description: 'Raad de vraagprijs van een woning.', status: 'test', timerAllowed: true, final: true,
+  explanation: 'De foto\'s staan op het grote scherm; op de telefoon ziet de deelnemer de kenmerken en kiest een van de vier prijzen, of vult zelf een bedrag in. Daarna zet die de taxatie vast. Bij de onthulling verschijnt de echte vraagprijs.',
   guide: {
-    "fill": "Omschrijving van de woning, foto's, plaats, oppervlakte en bouwjaar, vier prijzen en welke de juiste is.",
-    "score": "Wie de juiste prijs kiest, krijgt de punten.",
+    "fill": "Omschrijving van de woning, foto's, plaats, oppervlakte, kamers en bouwjaar. Kies daarna: vier prijzen met de juiste gemarkeerd, of alleen de juiste vraagprijs als deelnemers zelf een bedrag invullen.",
+    "score": "Bij vier prijzen krijgt wie de juiste kiest de punten. Bij zelf invullen krijgt wie het dichtst zit de meeste punten.",
     "note": "Gebruik eigen foto's of foto's die je mag gebruiken."
   },
   rules: ['Kies de juiste vraagprijs of doe een schatting.'],
-  validate: ({ payload: p, answer: a }) => [...required(text(p.title), 'Vul een omschrijving van de woning in.'), ...required(Number.isFinite(+a.price) || Number.isInteger(a.choice), 'Vul de juiste prijs in.')],
+  validate: ({ payload: p, answer: a }) => [...required(text(p.title), 'Vul een omschrijving van de woning in.'), ...required(p.free ? +a.price > 0 : Number.isFinite(+a.price) || Number.isInteger(a.choice), 'Vul de juiste prijs in.')],
   score({ question, answers, db }) {
     const p = question.payload, a = question.answer;
     const upd = db.prepare('UPDATE answers SET score=? WHERE id=?');
-    if (Array.isArray(p.options) && p.options.length === 4) {
+    if (!p.free && p.options?.length === 4 && p.options.every(x => +x > 0)) {
       for (const an of answers) upd.run(+an.payload.choice === +a.choice ? p.points ?? 10 : 0, an.id);
       return;
     }

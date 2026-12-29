@@ -29,6 +29,13 @@ function setNumber(key: string, event: Event) {
   const value = (event.target as HTMLInputElement).value;
   if (value === '') delete props.round.config[key]; else props.round.config[key] = Number(value);
 }
+function setShuffle(event: Event) {
+  if ((event.target as HTMLInputElement).checked) props.round.config.shuffle = true; else delete props.round.config.shuffle;
+}
+function setLoss(event: Event) {
+  const value = (event.target as HTMLInputElement).value;
+  if (value) props.round.config.lossPenalty = value; else delete props.round.config.lossPenalty;
+}
 function setPenalty(key: string, value: string) {
   const penalty = { ...props.round.config.penalty };
   if (value) penalty[key] = value; else delete penalty[key];
@@ -44,6 +51,9 @@ function setPenalty(key: string, value: string) {
       <legend>Straf, zichtbaar op elke dia</legend>
       <PenaltyFields :penalty="round.config.penalty" :inherited="defaults.penalty" @set="setPenalty" />
     </fieldset>
+    <label v-if="round.type === 'hitster'" class="row"><input type="checkbox" :checked="!!round.config.shuffle" @change="setShuffle" /> Nummers in willekeurige volgorde afspelen (shuffle)</label>
+    <label v-if="round.type === 'hitster'">Aantal platen om te winnen (startkaarten tellen mee)<input type="number" :value="round.config.target" min="1" max="100" placeholder="Standaard 10" @input="setNumber('target', $event)" /></label>
+    <label v-if="round.type === 'hitster'">Straf als de groep verliest<input :value="round.config.lossPenalty || ''" maxlength="120" placeholder="Leeg: de straf bij een fout antwoord" @input="setLoss" /></label>
     <div class="row">
       <label v-if="timerAllowed" class="grow">Timer voor deze ronde<input type="number" :value="round.config.timerSeconds" min="0" max="3600" :placeholder="'Standaard ' + (defaults.timerSeconds ?? 30)" @input="setNumber('timerSeconds', $event)" /></label>
       <label class="grow">Punten in deze ronde<input type="number" :value="round.config.points" min="0" :placeholder="'Standaard ' + (defaults.points ?? 10)" @input="setNumber('points', $event)" /></label>

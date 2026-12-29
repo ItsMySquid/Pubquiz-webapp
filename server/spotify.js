@@ -20,6 +20,16 @@ const save = () => fs.writeFileSync(FILE, JSON.stringify(store, null, 2));
 
 const pending = new Map();
 let lastError = null;
+// Opdrachten na elkaar: zachter zetten mag nooit na het starten van het volgende nummer aankomen.
+let queue = Promise.resolve();
+const inOrder = job => { const result = queue.then(job); queue = result.catch(() => {}); return result; };
+const SOFT = 0.35;
+
+async function restoreVolume() {
+  if (store.normal_volume == null) return;
+  await api('PUT', `/me/player/volume?volume_percent=${store.normal_volume}&device_id=${store.device_id}`);
+  delete store.normal_volume; save();
+}
 
 function configured() { return !!store.client_id; }
 function connected() { return !!store.refresh_token; }
@@ -112,15 +122,26 @@ async function ensureDevice() {
   return chosen.id;
 }
 
-async function play(answer) {
+const play = answer => inOrder(async () => {
   try {
+    await restoreVolume().catch(() => {});
     const uri = await trackUri(answer);
     if (!uri) throw new Error('Nummer niet gevonden op Spotify: ' + answer.title);
     const dev = await ensureDevice();
     await api('PUT', '/me/player/play?device_id=' + dev, { uris: [uri], position_ms: 0 });
     lastError = null;
-  } catch (e) { lastError = e.message; throw e; }
-}
+  } catch (e) { lastError = 'Het laatste nummer speelde niet: ' + e.message; throw e; }
+});
+
+const soften = () => inOrder(async () => {
+  if (!connected() || !store.device_id) return;
+  try {
+    const device = (await devices()).find(d => d.id === store.device_id);
+    if (!device || device.supports_volume === false || device.volume_percent == null) { lastError = 'Dit apparaat laat het volume niet regelen; de muziek speelt even hard door.'; return; }
+    if (store.normal_volume == null) { store.normal_volume = device.volume_percent; save(); }
+    await api('PUT', `/me/player/volume?volume_percent=${Math.round(store.normal_volume * SOFT)}&device_id=${store.device_id}`);
+  } catch (e) { lastError = 'Zachter zetten lukte niet: ' + e.message; }
+});
 
 // Bij het openen van een vraag mag een Spotify-fout het spel niet stoppen; de host leest hem in het paneel.
 async function playQuestion(answer) {
@@ -131,15 +152,15 @@ async function search(query) {
   const d = await api('GET', '/search?type=track&limit=8&q=' + encodeURIComponent(query));
   return (d.tracks?.items || []).map(t => ({
     url: 'https://open.spotify.com/track/' + t.uri.split(':').pop(), title: t.name, artist: t.artists.map(a => a.name).join(', '),
-    year: Number(String(t.album?.release_date || '').slice(0, 4)) || null, image: t.album?.images?.[0]?.url || '',
+    year: Number(String(t.album?.release_date || '').slice(0, 4)) || null, album: t.album?.name || '', image: t.album?.images?.[0]?.url || '',
   }));
 }
 
-async function pause() {
+const pause = () => inOrder(async () => {
   if (!connected() || !store.device_id) return;
-  try { await api('PUT', '/me/player/pause?device_id=' + store.device_id); } catch { /* stil falen */ }
-}
+  try { await api('PUT', '/me/player/pause?device_id=' + store.device_id); await restoreVolume(); } catch { /* stil falen */ }
+});
 
-function disconnect() { delete store.refresh_token; delete store.access_token; save(); }
-return { configured, connected, status, setClientId, authUrl, handleCallback, devices, setDevice, play, playQuestion, search, pause, disconnect };
+function disconnect() { delete store.refresh_token; delete store.access_token; delete store.normal_volume; save(); }
+return { configured, connected, status, setClientId, authUrl, handleCallback, devices, setDevice, play, playQuestion, search, soften, pause, disconnect };
 }

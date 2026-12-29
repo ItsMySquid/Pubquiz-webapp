@@ -123,3 +123,12 @@ Lokaal geverifieerd op Windows met Node 24.18.0: `npm run setup`, productiebuild
 | 12 | Geslaagd | `acceptance 12: sixty concurrent players join and answer without loss`; lokale reactietijden hierboven, nieuwe meting bij iedere run |
 
 Screenshots staan in [docs/screenshots](docs/screenshots): start op laptop/telefoon, inloggen, registreren, quizoverzicht, spelmodi, bouwer, host, groot scherm en speler op laptop/telefoon. Alleen tijdelijke testgegevens zijn afgebeeld.
+
+## Waar zijn we?: de kaart
+
+De kaart komt van OpenStreetMap (via Leaflet). Er is geen sleutel of instelling nodig, maar het grote scherm, de telefoons en de bouwer hebben wel internet nodig. De bronvermelding op de kaart moet zichtbaar blijven; zie het [gebruiksbeleid](https://operations.osmfoundation.org/policies/tiles/). Voor zwaarder gebruik kun je een andere tegelserver instellen in `client/.env` en opnieuw bouwen:
+
+```
+VITE_MAP_TILES=https://voorbeeld.nl/{z}/{x}/{y}.png
+VITE_MAP_ATTRIBUTION=© Naam van de aanbieder
+```

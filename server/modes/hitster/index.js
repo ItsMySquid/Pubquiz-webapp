@@ -1,18 +1,29 @@
 import { required, text } from '../shared.js';
-import { initializeRound, nextQuestionIndex, state } from './flow.js';
+import { initializeRound, nextQuestionIndex, isOver, state } from './flow.js';
 
 export default {
   id: 'hitster', name: 'Hitster', description: 'Plaats samen muziek op een tijdlijn.', status: 'test', timerAllowed: true,
   explanation: 'Een nummer wordt afgespeeld. Op de telefoon kiest de deelnemer waar het past in de gezamenlijke tijdlijn: eerder of later dan de nummers die er al liggen. Zit meer dan de helft goed, dan komt de kaart erbij.',
   guide: {
-    "fill": "Per nummer zoek je het op in Spotify, of vul je titel, artiest en jaar zelf in. Zet er een paar als startkaart: die liggen al op de tijdlijn.",
-    "score": "Iedereen die de juiste plek kiest, krijgt 1 punt. Het doel is samen 10 kaarten.",
-    "note": "Muziek vraagt dat de host bij Spotify is ingelogd (Premium). Spotify staat gebruik in quizzen niet toe in zijn voorwaarden. Het spel meldt \"gewonnen\" bij 10 kaarten, maar speelt de overige nummers nog wel door."
+    "fill": "Per nummer zoek je het op in Spotify, of vul je titel, artiest en jaar zelf in. Zet er een paar als startkaart: die liggen al op de tijdlijn. Zet er minstens zoveel in als het doel (startkaarten tellen mee), anders kan de ronde niet gewonnen worden.",
+    "score": "Iedereen die de juiste plek kiest, krijgt 1 punt. Het doel is samen 10 kaarten (in te stellen bij de ronde); dan is de ronde klaar. Kan het niet meer, dan stopt de ronde ook.",
+    "note": "Muziek vraagt dat de host bij Spotify is ingelogd (Premium). Spotify staat gebruik in quizzen niet toe in zijn voorwaarden. Na een goed geraden plaat speelt het nummer zachter door, als het apparaat het volume laat regelen."
   },
-  rules: ['Kies een plek op de gedeelde tijdlijn.', 'De kaart komt erbij als meer dan de helft goed kiest.'],
-  initializeRound, nextQuestionIndex, state,
+  rules: ['Kies een plek op de gedeelde tijdlijn.', 'De kaart komt erbij als meer dan de helft goed kiest.', 'Een neergelegde kaart ligt vast.'],
+  initializeRound, nextQuestionIndex, isOver, state,
   onOpen: ({ question, spotify }) => spotify.playQuestion(question.answer),
-  onClose: ({ spotify }) => spotify.pause(),
+  // Goed geraden: het nummer blijft als achtergrondmuziek spelen. Anders stopt het.
+  onReveal({ round, question, db, spotify }) {
+    const { timeline = [] } = JSON.parse(db.prepare('SELECT config FROM rounds WHERE id=?').get(round.id).config);
+    return timeline.some(card => card.q === question.id) ? spotify.soften() : spotify.pause();
+  },
+  onLeaveRound: ({ spotify }) => spotify.pause(),
+  answer({ db, quiz, round, question, player, payload }) {
+    const position = payload?.position;
+    if (!Number.isInteger(position) || position < 0 || position > (round.config.timeline || []).length) return 'Kies een plek op de tijdlijn.';
+    if (db.prepare('SELECT 1 FROM answers WHERE question_id=? AND player_id=?').get(question.id, player.id)) return 'Je kaart ligt al; die kun je niet meer verplaatsen.';
+    db.prepare('INSERT INTO answers (quiz_id,question_id,player_id,payload) VALUES (?,?,?,?)').run(quiz.id, question.id, player.id, JSON.stringify({ position }));
+  },
   validate: ({ answer: a }) => [...required(text(a.title) && text(a.artist), 'Vul titel en artiest in.'), ...required(Number.isFinite(+a.year) && +a.year > 0, 'Vul een geldig jaar in.')],
   score({ quiz, round, question, answers, db }) {
     const a = question.answer;
@@ -20,7 +31,7 @@ export default {
     // coöperatief: één gedeelde tijdlijn; kaart komt erbij zodra iemand 'm goed plaatst
     const pts = round.config.pointsPerCorrect ?? quiz.settings.hitsterPoints ?? 1;
     const tl = [...(round.config.timeline || [])];
-    const target = round.config.target ?? 10;
+    const target = round.config.target > 0 ? Math.floor(round.config.target) : 10;
     const totalPlayers = db.prepare('SELECT COUNT(*) c FROM players WHERE quiz_id=?').get(quiz.id).c;
     let correct = 0, insertAt = null;
     for (const an of answers) {

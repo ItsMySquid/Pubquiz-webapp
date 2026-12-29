@@ -2,8 +2,8 @@ import { norm, text } from '../shared.js';
 
 export default {
   id: 'general', name: 'Algemene kennis', description: 'Meerkeuze, waar of niet waar en open vragen.',
-  status: 'beschikbaar', timerAllowed: true,
-  explanation: 'De vraag staat op het grote scherm en op de telefoon. De deelnemer tikt een antwoord aan, of typt het bij een open vraag, voordat de tijd om is. Als de host het antwoord onthult, ziet de deelnemer de punten.',
+  status: 'beschikbaar', timerAllowed: true, final: true,
+  explanation: 'De vraag staat op het grote scherm en op de telefoon. De deelnemer kiest een antwoord, of typt het bij een open vraag, en zet het vast voordat de tijd om is. Als de host het antwoord onthult, ziet de deelnemer de punten.',
   guide: {
     "fill": "Vraagtekst, vraagsoort (meerkeuze met 2 tot 6 opties, waar of niet waar, of open vraag), het juiste antwoord en eventueel punten, afbeelding of video.",
     "score": "Een goed antwoord levert de punten van de vraag op. Bij een open vraag telt alleen het ingevulde antwoord, hoofdletters maken niet uit."

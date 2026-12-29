@@ -403,6 +403,26 @@ test('acceptance 10 and legacy e2e: TEST00 imports and plays all six modes using
         await act('mode/judge', { action: 'approve', rank });
         continue;
       }
+      if (round.type === 'meme') {
+        for (const player of players) assert.equal((await call(null, '/api/answer', 'POST', { token: player.token, payload: { top: 'boven' } })).status, 200);
+        await act('close');
+        await act('next');
+        await act('mode/overview');
+        await act('mode/award', { answer_ids: [game.getAnswers(question.id)[0].id] });
+        await act('next');
+        continue;
+      }
+      if (round.type === 'tekenen') {
+        await act('mode/start', { player_id: players[0].player_id });
+        const answer = async (player, payload) => assert.equal((await call(null, '/api/answer', 'POST', { token: player.token, payload })).status, 200);
+        await answer(players[0], { image: 'data:image/png;base64,' + Buffer.from('\x89PNG\r\n\x1a\nnep', 'latin1').toString('base64') });
+        for (const player of players.slice(1)) await answer(player, { text: 'gok' });
+        await act('close');
+        for (const row of game.getAnswers(question.id)) await act('mode/judge', { answer_id: row.id, good: true });
+        await act('mode/publish');
+        await act('next');
+        continue;
+      }
       let payload;
       if (round.type === 'general') payload = question.payload.kind === 'mc' ? { choice: a.choice } : { text: a.text };
       if (round.type === 'funda') payload = question.payload.options ? { choice: a.choice } : { amount: a.price };

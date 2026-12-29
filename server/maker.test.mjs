@@ -52,7 +52,7 @@ test('beheer: alleen makers beoordelen modules en zetten ze aan of uit', async (
   assert.equal((await call(user.cookie, '/api/maker/modes/funda', 'PUT', { active: true, approved: true })).status, 403);
 
   const start = (await call(maker.cookie, '/api/maker/overview')).data;
-  assert.equal(start.modes.length, 6);
+  assert.equal(start.modes.length, 10);
   assert.deepEqual(start.modes.filter(m => m.approved).map(m => m.id), ['general']);
   assert.ok(start.modes.every(m => m.active));
   assert.equal(start.canImport, true);
@@ -87,6 +87,6 @@ test('beheer: de gedeelde quiz wordt één keer geïmporteerd en nooit overschre
   const overview = (await call(maker.cookie, '/api/maker/overview')).data;
   assert.equal(overview.canImport, false);
   assert.equal(overview.shared[0].title, 'Vrienden Pubquiz');
-  assert.equal(overview.shared[0].rounds.length, 6);
+  assert.equal(overview.shared[0].rounds.length, 10);
   assert.equal((await call(maker.cookie, '/api/maker/shared/import', 'POST', {})).status, 409);
 });

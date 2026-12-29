@@ -18,10 +18,11 @@ export function openQuestion(quiz, round, question, idx) {
 export function expired(quiz, now = Date.now()) {
   return !!quiz.question_deadline && now > quiz.question_deadline + 500;
 }
-export function closeExpired(broadcast) {
+// Is de tijd om, dan regelt finish() de rest: sluiten, punten tellen en onthullen.
+export function closeExpired(broadcast, finish) {
   const sessions = db.prepare("SELECT id FROM quizzes WHERE phase='question' AND question_open=1 AND question_deadline>0 AND question_deadline+500<?").all(Date.now());
   for (const { id } of sessions) {
-    db.prepare('UPDATE quizzes SET question_open=0 WHERE id=?').run(id);
+    finish(getQuizById(id));
     broadcast(getQuizById(id));
   }
 }

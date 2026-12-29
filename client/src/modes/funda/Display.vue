@@ -1,39 +1,38 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import MediaView from '../../components/MediaView.vue';
-const props = defineProps<{ question: any; revealed: boolean }>();
+import Tally from '../../components/pub/Tally.vue';
+import { euro, photos, labels, priceChoices } from './dossier';
+const props = defineProps<{ question: any; revealed: boolean; state?: any; players?: any[]; answers?: number }>();
 const p = computed(() => props.question?.payload || {});
-const imgs = computed(() => (p.value.images?.length ? p.value.images : p.value.image ? [p.value.image] : []));
-const fmt = (n: number) => '€ ' + Number(n).toLocaleString('nl-NL');
+const imgs = computed(() => photos(p.value));
+const options = computed(() => priceChoices(p.value));
 const ranking = computed(() => props.question?.answer?.ranking || null);
-const options = computed(() => (p.value.options?.length === 4 ? p.value.options : null));
-const correctIdx = computed(() => props.question?.answer?.choice);
+const picked = (i: number) => (props.state?.results || []).filter((r: any) => +r.payload?.choice === i).map((r: any) => r.name);
 </script>
 
 <template>
-  <div v-if="question" class="max-w-5xl mx-auto text-center">
-    <h2 class="text-5xl font-black mb-4">{{ p.title || 'Funda Taxatie' }}</h2>
-    <p class="text-2xl text-cyan mb-6">{{ [p.location, p.area && p.area + ' m²', p.buildYear && 'bouwjaar ' + p.buildYear].filter(Boolean).join(' · ') }}</p>
-    <div v-if="imgs.length" class="flex gap-3 justify-center mb-6 flex-wrap">
-      <MediaView v-for="(im, i) in imgs" :key="i" :src="im" klass="rounded-2xl max-h-[32vh] shadow-2xl object-cover" />
-    </div>
-    <div v-if="options" class="grid grid-cols-2 gap-4 max-w-3xl mx-auto mb-6">
-      <div v-for="(o, i) in options" :key="i"
-        :class="['p-5 rounded-2xl text-3xl font-bold border-2 transition-all',
-          revealed && correctIdx === i ? 'bg-green-500/20 border-green-400 text-green-300 pop' : 'bg-panel2 border-white/10',
-          revealed && correctIdx !== i ? 'opacity-40' : '']">
-        <span class="text-neon mr-3">{{ 'ABCD'[i] }}</span>{{ fmt(o) }}
+  <div v-if="question" class="pub-screen funda-screen">
+    <div class="folder">
+      <div class="folder-photos" :class="{ many: imgs.length > 1 }">
+        <MediaView v-for="(src, i) in imgs.slice(0, 3)" :key="i" :src="src" klass="folder-photo" />
+        <p v-if="!imgs.length" class="folder-empty">Nog geen foto in dit dossier</p>
+      </div>
+      <div class="folder-file">
+            <h2>{{ p.title || 'Wat is deze woning waard?' }}</h2>
+        <ul class="dossier-labels"><li v-for="item in labels(p)" :key="item.name"><small>{{ item.name }}</small>{{ item.value }}</li></ul>
+        <div class="price-stamp" :class="{ sealed: !revealed }"><small>Vraagprijs</small><strong>{{ revealed ? euro(question.answer?.price) : '€ ???' }}</strong></div>
       </div>
     </div>
-    <div v-if="revealed" class="pop">
-      <p class="text-2xl text-white/60 mb-2">De vraagprijs was</p>
-      <p class="text-7xl font-black text-neon glow mb-6">{{ fmt(question.answer?.price) }}</p>
-      <div v-if="ranking" class="max-w-lg mx-auto space-y-1">
-        <div v-for="(r, i) in ranking.slice(0, 5)" :key="i" class="flex justify-between px-4 py-2 rounded-lg bg-panel2 text-lg">
-          <span>{{ i + 1 }}. {{ r.name }}</span><span class="text-cyan">{{ fmt(r.amount) }}</span>
-        </div>
+    <div v-if="options" class="price-cards">
+      <div v-for="(o, i) in options" :key="i" class="price-card" :class="{ right: revealed && question.answer?.choice === i, off: revealed && question.answer?.choice !== i }">
+        <b>{{ 'ABCD'[i] }}</b> {{ euro(o) }}
+        <small v-if="revealed && picked(i).length">{{ picked(i).join(', ') }}</small>
       </div>
     </div>
-    <p v-else class="text-2xl text-white/40">💶 Taxeer de vraagprijs op je telefoon!</p>
+    <ol v-else-if="revealed && ranking" class="bids">
+      <li v-for="(r, i) in ranking.slice(0, 6)" :key="i"><span>{{ i + 1 }}. {{ r.name }}</span><strong>{{ euro(r.amount) }}</strong><small>{{ r.diff === 0 ? 'precies goed' : euro(r.diff) + ' ernaast' }}</small></li>
+    </ol>
+    <Tally v-if="!revealed && players?.length" :answers="answers || 0" :total="players.length" />
   </div>
 </template>

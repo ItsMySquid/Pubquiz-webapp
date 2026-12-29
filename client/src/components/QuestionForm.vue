@@ -2,6 +2,7 @@
 import { reactive, watch } from 'vue';
 import MediaInput from './MediaInput.vue';
 import SpotifySearch from './SpotifySearch.vue';
+import MomentsEditor from '../modes/moments/Editor.vue';
 
 const props = defineProps<{ type: string; modelValue: { payload: any; answer: any }; players?: any[]; people?: string[] }>();
 const emit = defineEmits<{ save: [{ payload: any; answer: any }]; change: [{ payload: any; answer: any }]; delete: [] }>();
@@ -12,9 +13,9 @@ watch(() => props.modelValue, v => {
   Object.assign(p, JSON.parse(JSON.stringify(v.payload || {})));
   Object.assign(a, JSON.parse(JSON.stringify(v.answer || {})));
   if (props.type === 'general' && p.kind === undefined) p.kind = 'mc';
-  if (props.type === 'moments' && !p.nominees) p.nominees = [null, null, null, null].map(() => ({ title: '', description: '', persons: '', image: '' }));
+  if (props.type === 'moments' && !p.nominees) p.nominees = [null, null].map(() => ({ title: '', description: '', persons: '', image: '' }));
   if (props.type === 'top10') { if (!p.count) p.count = 10; if (!a.items) a.items = Array.from({ length: p.count }, (_, i) => ({ text: '', rank: i + 1, aliases: '' })); }
-  if (props.type === 'funda') { if (!p.images) p.images = []; if (!p.options) p.options = ['', '', '', '']; }
+  if (props.type === 'funda') { if (!p.images) p.images = []; if (!p.options && !p.free) p.options = ['', '', '', '']; }
   loaded = true;
 }, { immediate: true, deep: true });
 
@@ -24,7 +25,12 @@ watch([p, a], () => {
 }, { deep: true });
 
 function pickTrack(track: any) {
-  Object.assign(a, { title: track.title, artist: track.artist, year: track.year || a.year, image: track.image || a.image, spotifyUrl: track.url });
+  Object.assign(a, { title: track.title, artist: track.artist, year: track.year || a.year, album: track.album || '', image: track.image || a.image, spotifyUrl: track.url });
+}
+// Bij zelf invullen verdwijnen de vier prijzen; de juiste prijs en de punten blijven hetzelfde bedoeld.
+function setFunda(event: Event) {
+  if ((event.target as HTMLSelectElement).value === 'free') { p.free = true; delete p.options; delete a.choice; }
+  else { delete p.free; p.options = ['', '', '', '']; delete a.price; }
 }
 const aliasesStr = (arr?: string[]) => (arr || []).join(', ');
 </script>
@@ -80,8 +86,14 @@ const aliasesStr = (arr?: string[]) => (arr || []).join(', ');
           <button @click="p.images.splice(i, 1)" class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-pink text-ink text-xs font-bold">×</button>
         </div>
       </div>
-      <p class="text-xs text-white/40">Vul 4 prijsopties in en klik op de letter van de juiste vraagprijs:</p>
-      <div v-for="i in 4" :key="i" class="flex gap-2 items-center">
+      <label>Aantal kamers (optioneel)<input v-model="p.rooms" inputmode="numeric" /></label>
+      <label>Perceel in m² (optioneel)<input v-model="p.plot" inputmode="numeric" /></label>
+      <label>Aantal slaapkamers (optioneel)<input v-model="p.bedrooms" inputmode="numeric" /></label>
+      <label>Energielabel (optioneel)<input v-model="p.energy" /></label>
+      <label>Hoe taxeren de deelnemers?<select :value="p.free ? 'free' : 'choice'" @change="setFunda"><option value="choice">Kiezen uit vier prijzen</option><option value="free">Zelf een bedrag invullen</option></select></label>
+      <label v-if="p.free">Juiste vraagprijs in euro's<input v-model.number="a.price" type="number" min="1" /></label>
+      <p v-if="!p.free" class="text-xs text-white/40">Vul 4 prijsopties in en klik op de letter van de juiste vraagprijs:</p>
+      <div v-for="i in p.free ? 0 : 4" :key="i" class="flex gap-2 items-center">
         <button type="button" @click="a.choice = i - 1; a.price = +p.options[i - 1]"
           :class="['w-10 h-10 shrink-0 rounded-lg font-black text-lg transition',
             a.choice === i - 1 ? 'bg-green-500 text-ink ring-2 ring-green-300' : 'bg-panel2 border border-white/10 text-neon hover:border-green-400']">
@@ -91,7 +103,7 @@ const aliasesStr = (arr?: string[]) => (arr || []).join(', ');
         <input v-model="p.options[i - 1]" type="number" placeholder="Prijsoptie" @input="a.choice === i - 1 && (a.price = +p.options[i - 1])"
           :class="['flex-1 px-3 py-2 rounded-lg border bg-panel2', a.choice === i - 1 ? 'border-green-500/60' : 'border-white/10']" />
       </div>
-      <p class="text-xs" :class="a.choice !== undefined ? 'text-green-400' : 'text-pink'">
+      <p v-if="!p.free" class="text-xs" :class="a.choice !== undefined ? 'text-green-400' : 'text-pink'">
         {{ a.choice !== undefined ? '✓ Juiste prijs: €' + Number(a.price || p.options[a.choice] || 0).toLocaleString('nl-NL') : '⚠ Klik op de letter van de juiste prijs' }}
       </p>
     </template>
@@ -100,6 +112,7 @@ const aliasesStr = (arr?: string[]) => (arr || []).join(', ');
     <template v-else-if="type === 'hitster'">
       <p class="text-white/50 text-sm">Coöperatief: één gedeelde tijdlijn, samen naar 10 kaarten. Vink "startkaart" aan voor nummers die al op tafel liggen (advies: 2).</p>
       <SpotifySearch @pick="pickTrack" />
+      <label>Weetje om voor te lezen (alleen de host ziet dit)<textarea v-model="a.fact" rows="3" /></label>
       <label class="row flex items-center gap-2 text-sm">
         <input type="checkbox" v-model="p.starter" class="accent-yellow-400 w-4 h-4" />
         🃏 Startkaart — ligt al op de tijdlijn, wordt niet gespeeld
@@ -109,7 +122,7 @@ const aliasesStr = (arr?: string[]) => (arr || []).join(', ');
         <input v-model="a.artist" placeholder="Artiest" class="flex-1 px-3 py-2 rounded-lg bg-panel2 border border-green-500/30" />
         <input v-model.number="a.year" type="number" placeholder="Jaar" style="width: 7rem; flex: none" class="w-28 px-3 py-2 rounded-lg bg-panel2 border border-green-500/30" />
       </div>
-      <input v-model="a.spotifyUrl" placeholder="Spotify-link (wordt ingevuld bij zoeken)" class="w-full px-3 py-2 rounded-lg bg-panel2 border border-white/10" />
+      <input v-model="a.spotifyUrl" placeholder="Spotify-link (wordt ingevuld bij zoeken)" aria-label="Spotify-link" class="w-full px-3 py-2 rounded-lg bg-panel2 border border-white/10" />
       <MediaInput v-model="a.image" />
     </template>
 
@@ -121,9 +134,11 @@ const aliasesStr = (arr?: string[]) => (arr || []).join(', ');
         <input v-model.number="p.points" type="number" placeholder="Punten" class="w-24 px-3 py-2 rounded-lg bg-panel2 border border-white/10" />
       </div>
       <MediaInput v-model="p.image" />
-      <p class="text-xs text-white/40">Vul per vraag 4 namen in en klik op de letter van de juiste afzender:</p>
+      <label class="row"><input type="checkbox" v-model="p.free" /> Deelnemers typen de naam zelf (vul de juiste afzender hieronder in)</label>
+      <label v-if="p.free">Juiste afzender<input v-model="a.sender" /></label>
+      <p v-if="!p.free" class="text-xs text-white/40">Vul per vraag 4 namen in en klik op de letter van de juiste afzender:</p>
       <datalist :id="'people-' + (modelValue.payload._qid || 'q')"><option v-for="n in people || []" :key="n" :value="n" /></datalist>
-      <div v-for="i in 4" :key="i" class="flex gap-2 items-center">
+      <div v-for="i in p.free ? 0 : 4" :key="i" class="flex gap-2 items-center">
         <button type="button" @click="a.sender = (p.options ||= ['', '', '', ''])[i - 1]"
           :class="['w-10 h-10 shrink-0 rounded-lg font-black text-lg transition',
             a.sender && a.sender === p.options?.[i - 1] ? 'bg-green-500 text-ink ring-2 ring-green-300' : 'bg-panel2 border border-white/10 text-neon hover:border-green-400']">
@@ -139,16 +154,7 @@ const aliasesStr = (arr?: string[]) => (arr || []).join(', ');
     </template>
 
     <!-- MOMENTS -->
-    <template v-else-if="type === 'moments'">
-      <input v-model="p.category" placeholder="Categorienaam" class="w-full px-3 py-2 rounded-lg bg-panel2 border border-white/10" />
-      <div v-for="(c, i) in p.nominees" :key="i" class="p-3 rounded-xl bg-panel2 border border-white/10 space-y-2">
-        <p class="text-xs text-white/40">Kandidaat {{ i + 1 }}</p>
-        <input v-model="c.title" placeholder="Titel moment" class="w-full px-3 py-2 rounded-lg bg-panel border border-white/10" />
-        <input v-model="c.description" placeholder="Korte omschrijving" class="w-full px-3 py-2 rounded-lg bg-panel border border-white/10" />
-        <input v-model="c.persons" placeholder="Betrokken persoon/personen" class="w-full px-3 py-2 rounded-lg bg-panel border border-white/10" />
-        <MediaInput v-model="c.image" />
-      </div>
-    </template>
+    <MomentsEditor v-else-if="type === 'moments'" :payload="p" />
 
     <!-- TOP10 -->
     <template v-else-if="type === 'top10'">

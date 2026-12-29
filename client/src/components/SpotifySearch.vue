@@ -5,7 +5,7 @@ import SpotifyPanel from './SpotifyPanel.vue';
 import Button from './base/Button.vue';
 import Field from './base/Field.vue';
 import Message from './base/Message.vue';
-const emit = defineEmits<{ pick: [track: { url: string; title: string; artist: string; year: number | null; image: string }] }>();
+const emit = defineEmits<{ pick: [track: { url: string; title: string; artist: string; year: number | null; album: string; image: string }] }>();
 const connected = ref<boolean | null>(null), query = ref(''), results = ref<any[] | null>(null), error = ref(''), busy = ref(false);
 async function search() {
   if (!query.value.trim() || busy.value) return;

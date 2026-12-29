@@ -32,7 +32,7 @@ test('platform: create account and quiz in builder, play two rounds with screen 
   await expect(host).toHaveURL('/quizzen');
   await capture(host, 'quizzen-laptop', info);
   await host.goto('/spelmodi');
-  await expect(host.getByText('Binnenkort', { exact: true })).toHaveCount(5);
+  await expect(host.getByText('Binnenkort', { exact: true })).toHaveCount(9);
   await capture(host, 'spelmodi-laptop', info);
   await host.goto('/quizzen');
   await host.getByLabel('Naam van de nieuwe quiz').fill('Browserquiz');
@@ -117,7 +117,7 @@ test('platform: create account and quiz in builder, play two rounds with screen 
   await expect(phones[0].getByRole('heading', { name: 'Spelregels', exact: true })).toBeVisible();
   await host.getByRole('button', { name: 'Eerste dia tonen', exact: true }).click();
   for (const phone of phones) await expect(phone.getByRole('heading', { name: 'Welke optie is goed?', exact: true })).toBeVisible();
-  await expect(phones[0].getByLabel('Straf', { exact: true })).toContainText('3 slokken');
+  await expect(phones[0].getByLabel('Straf', { exact: true })).toHaveCount(0); // de straf staat alleen op het grote scherm
   await expect(screen.getByLabel('Straf', { exact: true })).toContainText('3 slokken');
   await capture(phones[0], 'speler-telefoon', info);
   await phones[0].setViewportSize({ width: 1440, height: 900 });
@@ -126,6 +126,8 @@ test('platform: create account and quiz in builder, play two rounds with screen 
   await phones[0].getByRole('button', { name: 'B. Ja', exact: true }).click();
   await phones[1].getByRole('button', { name: 'A. Nee', exact: true }).click();
   await phones[2].getByRole('button', { name: 'A. Nee', exact: true }).click();
+  // Kiezen kan nog veranderen; pas de knop eronder legt het antwoord vast.
+  for (const phone of phones) await phone.getByRole('button', { name: 'Zet mijn antwoord vast', exact: true }).click();
   await expect(phones[0].getByRole('status')).toContainText('Antwoord ontvangen');
   await phones[0].reload();
   await screen.reload();
@@ -134,7 +136,7 @@ test('platform: create account and quiz in builder, play two rounds with screen 
   await expect(screen.getByRole('heading', { name: 'Welke optie is goed?', exact: true })).toBeVisible();
   await host.getByRole('button', { name: 'Antwoorden sluiten', exact: true }).click();
   await host.getByRole('button', { name: 'Antwoord onthullen', exact: true }).click();
-  await expect(screen.locator('.answer-option.correct')).toContainText('Ja');
+  await expect(screen.locator('.table-answer.right')).toContainText('Ja');
   await host.getByRole('button', { name: 'Volgende stap', exact: true }).click();
   await expect(phones[0].getByRole('heading', { name: 'Pauze', exact: true })).toBeVisible();
   await host.getByRole('button', { name: 'Volgende stap', exact: true }).click();

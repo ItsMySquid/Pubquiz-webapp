@@ -1,76 +1,50 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
-const props = defineProps<{ question: any; players: any[]; locked: boolean; submitted: boolean; onSubmit: (p: any) => void }>();
-const q = () => props.question?.payload || {};
-
-const canvas = ref<HTMLCanvasElement>();
-const color = ref('#ffffff');
-const size = ref(6);
-const drawing = ref(false);
-const colors = ['#ffffff', '#f43f5e', '#f59e0b', '#22c55e', '#38bdf8', '#a78bfa', '#f472b6', '#000000'];
-let ctx: CanvasRenderingContext2D | null = null;
-let last: [number, number] | null = null;
-
-function pos(e: PointerEvent): [number, number] {
-  const r = canvas.value!.getBoundingClientRect();
-  return [e.clientX - r.left, e.clientY - r.top];
+import { computed, ref, watch } from 'vue';
+import Board from './Board.vue';
+const props = defineProps<{ state: any; question: any; locked: boolean; myAnswer?: any; meId?: number; onSubmit: (p: any) => unknown }>();
+const sketch = computed(() => props.state.sketch || { stage: 'pick' });
+const revealed = computed(() => props.state.phase !== 'question');
+const artist = computed(() => sketch.value.drawer?.id === props.meId);
+const mine = computed<string>(() => props.myAnswer?.payload?.text || '');
+const score = computed(() => props.myAnswer?.score);
+const board = ref<InstanceType<typeof Board> | null>(null);
+const guess = ref(''), sending = ref(false);
+async function hand() {
+  if (!board.value || sending.value) return;
+  sending.value = true;
+  try { await props.onSubmit({ image: board.value.image() }); } finally { sending.value = false; }
 }
-function down(e: PointerEvent) { drawing.value = true; last = pos(e); canvas.value?.setPointerCapture(e.pointerId); }
-function move(e: PointerEvent) {
-  if (!drawing.value || !ctx || !last) return;
-  const [x, y] = pos(e);
-  ctx.strokeStyle = color.value; ctx.lineWidth = size.value; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); ctx.moveTo(last[0], last[1]); ctx.lineTo(x, y); ctx.stroke();
-  last = [x, y];
-}
-function up() { drawing.value = false; last = null; }
-function clear() { ctx?.clearRect(0, 0, canvas.value!.width, canvas.value!.height); }
-function submit() {
-  if (!canvas.value) return;
-  // schaal af indien groot, als png dataURL
-  const c = document.createElement('canvas');
-  const w = Math.min(720, canvas.value.width);
-  const h = Math.round(canvas.value.height * (w / canvas.value.width));
-  c.width = w; c.height = h;
-  const cctx = c.getContext('2d')!;
-  cctx.fillStyle = '#0b0f1a'; cctx.fillRect(0, 0, w, h);
-  cctx.drawImage(canvas.value, 0, 0, w, h);
-  props.onSubmit({ image: c.toDataURL('image/png') });
-}
-onMounted(() => {
-  const c = canvas.value!;
-  ctx = c.getContext('2d');
-});
-watch(() => props.question?.id, () => clear());
-onBeforeUnmount(() => ctx = null);
+// Is de tekentijd om, dan gaat wat er op papier staat vanzelf mee.
+watch(() => !revealed.value && sketch.value.stage === 'draw' && artist.value && props.locked && !!board.value, due => { if (due) hand(); }, { immediate: true, flush: 'post' });
+const send = () => { if (guess.value.trim()) props.onSubmit({ text: guess.value.trim() }); };
 </script>
 
 <template>
-  <div v-if="question">
-    <p class="text-lg font-bold mb-3">✏️ {{ q().text }}</p>
-    <img v-if="q().image" :src="q().image" class="w-full rounded-xl mb-3 max-h-36 object-cover blur-sm opacity-80" />
-    <div v-if="!submitted">
-      <div class="flex gap-2 mb-2 flex-wrap">
-        <button v-for="c in colors" :key="c" @click="color = c"
-          :class="['w-8 h-8 rounded-full border-2', color === c ? 'border-neon scale-110' : 'border-white/20']"
-          :style="{ background: c }" />
-        <button @click="color = 'erase'; size = 24" :class="['px-3 rounded-lg border text-sm', color === 'erase' ? 'border-neon' : 'border-white/20']" hidden />
-      </div>
-      <div class="flex gap-2 mb-2 items-center text-sm text-white/60">
-        <span>Dikte</span>
-        <input type="range" min="2" max="20" v-model.number="size" class="flex-1" />
-        <button @click="color = '#0b0f1a'; size = 30" class="px-3 py-1 rounded-lg bg-panel2 border border-white/10">🧽 gum</button>
-        <button @click="clear" class="px-3 py-1 rounded-lg bg-panel2 border border-white/10">🗑 wis</button>
-      </div>
-      <canvas ref="canvas" width="360" height="420"
-        class="w-full rounded-xl bg-[#0b0f1a] border border-white/15 touch-none cursor-crosshair"
-        @pointerdown="down" @pointermove="move" @pointerup="up" @pointerleave="up" />
-      <button @click="submit" :disabled="locked"
-        class="mt-3 w-full py-3 rounded-xl bg-neon text-ink font-bold disabled:opacity-40">Verstuur tekening</button>
-    </div>
-    <div v-else class="p-4 rounded-xl bg-panel2 border border-cyan/30">
-      <p class="text-cyan text-sm font-semibold">✓ Tekening verzonden — wacht op de rest</p>
-      <img :src="(question && (question as any).my_answer?.payload?.image) || ''" class="mt-2 rounded-lg w-full" v-if="false" />
-    </div>
+  <div v-if="question" class="pub-phone sketch-phone">
+    <template v-if="!revealed && sketch.stage === 'draw' && artist">
+      <p class="sketch-task">{{ sketch.assignment }}</p>
+      <Board ref="board" :store-key="'sketch-' + state.code + '-' + question.id" />
+      <button type="button" class="pub-action" :disabled="sending" @click="hand">Tekening klaar</button>
+    </template>
+    <template v-else>
+      <p v-if="!revealed && sketch.stage === 'pick'" class="sketch-status" role="status">De host kiest een tekenaar…</p>
+      <p v-else-if="!revealed && sketch.stage === 'draw'" class="sketch-status" role="status"><strong>{{ sketch.drawer?.name }}</strong> is aan het tekenen.</p>
+      <p v-if="revealed && sketch.skipped" class="sketch-status" role="status">Deze tekening is overgeslagen.</p>
+      <img v-if="sketch.image" class="sketch-shown" :src="sketch.image" :alt="'Tekening van ' + (sketch.drawer?.name || 'de tekenaar')" />
+      <template v-if="revealed && !sketch.skipped">
+        <p class="sketch-solution">{{ sketch.assignment }}</p>
+        <p class="sketch-outcome" :class="sketch.winners?.length ? 'good' : 'bad'" role="status">{{ sketch.winners?.length ? 'Geraden! De host neemt een shotje.' : 'Niet geraden! Iedereen neemt een shotje.' }}</p>
+        <p v-if="mine" class="sketch-mine">Jouw gok: <strong>{{ mine }}</strong>{{ score > 0 ? ', goed, +' + score : ', fout' }}</p>
+      </template>
+      <form v-else-if="!revealed && sketch.stage === 'guess'" class="pub-bar" @submit.prevent="send">
+        <p v-if="artist" class="pub-wait" role="status">De anderen raden wat dit is.</p>
+        <p v-else-if="mine" class="pub-wait" role="status">Jouw gok: {{ mine }}</p>
+        <p v-else-if="locked" class="pub-wait" role="status">Het raden is gesloten.</p>
+        <template v-else>
+          <label class="pub-field"><span class="sr-only">Jouw gok</span><input v-model="guess" maxlength="100" placeholder="Wat is dit?" autocomplete="off" enterkeyhint="send" /></label>
+          <button type="submit" class="pub-action" :disabled="!guess.trim()">Verstuur mijn gok</button>
+        </template>
+      </form>
+    </template>
   </div>
 </template>

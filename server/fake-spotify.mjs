@@ -11,8 +11,8 @@ globalThis.fetch = async (url, options = {}) => {
   if (!/^https:\/\/(accounts|api)\.spotify\.com\//.test(address)) return realFetch(url, options);
   fs.appendFileSync(log, JSON.stringify({ address, auth: options.headers?.Authorization }) + '\n');
   if (address.includes('/api/token')) return json({ access_token: 'token-host', refresh_token: 'refresh', expires_in: 3600 });
-  if (address.includes('/devices')) return json({ devices: [{ id: 'laptop', name: 'Laptop', is_active: true }] });
-  if (address.includes('/search')) return json({ tracks: { items: [{ uri: 'spotify:track:abc123', name: 'Dreams', artists: [{ name: 'Fleetwood Mac' }], album: { release_date: '1977-02-04', images: [{ url: 'https://i.scdn.co/image/x' }] } }] } });
-  if (address.includes('/play?') && fs.existsSync(failFlag)) return json({ error: { message: 'Geen actief apparaat' } }, 404);
+  if (address.includes('/devices')) return json({ devices: [{ id: 'laptop', name: 'Laptop', is_active: true, supports_volume: true, volume_percent: 80 }] });
+  if (address.includes('/search')) return json({ tracks: { items: [{ uri: 'spotify:track:abc123', name: 'Dreams', artists: [{ name: 'Fleetwood Mac' }], album: { name: 'Rumours', release_date: '1977-02-04', images: [{ url: 'https://i.scdn.co/image/x' }] } }] } });
+  if (address.includes('/play?') && fs.existsSync(failFlag) && !fs.existsSync(path.join(process.env.DATA_DIR, 'spotify-play-ok'))) return json({ error: { message: 'Geen actief apparaat' } }, 404);
   return new Response(null, { status: 204 });
 };

@@ -1,57 +1,46 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
-const props = defineProps<{ question: any; players: any[]; locked: boolean; submitted: boolean; meId?: number; meme?: any; onSubmit: (p: any) => void }>();
-const q = () => props.question?.payload || {};
-const caption = ref('');
-const voted = ref<number | null>(null);
-const stage = computed(() => props.meme?.stage || 'caption');
-const hasVoted = computed(() => voted.value !== null || (props.meme?.voters || []).includes(props.meId));
-function send() { const c = caption.value.trim(); if (c) props.onSubmit({ caption: c.slice(0, 200) }); }
-function vote(i: number) { voted.value = i; props.onSubmit({ vote: i }); }
+import { computed, ref, watch } from 'vue';
+import MemeImage from './MemeImage.vue';
+const props = defineProps<{ state: any; question: any; locked: boolean; myAnswer?: any; meId?: number; onSubmit: (p: any) => void }>();
+const p = computed(() => props.question?.payload || {});
+const meme = computed(() => props.state.meme || { stage: 'make' });
+const max = computed(() => meme.value.max || 70);
+const mine = computed(() => props.myAnswer?.payload || null);
+// Een half afgemaakte meme overleeft een herladen pagina of weggevallen verbinding.
+const key = 'meme-' + props.state.code + '-' + props.question.id;
+const draft = ref(JSON.parse(sessionStorage.getItem(key) || '{"top":"","bottom":""}'));
+watch(draft, value => sessionStorage.setItem(key, JSON.stringify(value)), { deep: true });
+const ready = computed(() => !!(draft.value.top.trim() || draft.value.bottom.trim()));
+const current = computed(() => meme.value.entries?.[meme.value.idx]);
+const send = () => { if (ready.value) props.onSubmit({ top: draft.value.top, bottom: draft.value.bottom }); };
 </script>
 
 <template>
-  <div v-if="question">
-    <img v-if="q().image" :src="q().image" class="w-full rounded-xl mb-3 max-h-52 object-cover" />
-
-    <!-- caption invullen -->
-    <template v-if="stage === 'caption'">
-      <p class="text-lg font-bold mb-3">😂 {{ q().text || 'Bedenk de beste caption!' }}</p>
-      <template v-if="!submitted">
-        <textarea v-model="caption" rows="2" maxlength="200" placeholder="Jouw caption…"
-          class="w-full px-3 py-2 rounded-xl bg-panel2 border border-white/10 mb-2" />
-        <button @click="send" :disabled="locked || !caption.trim()"
-          class="w-full py-3 rounded-xl bg-neon text-ink font-bold disabled:opacity-40">Verstuur caption</button>
-      </template>
-      <p v-else class="text-cyan text-sm">✓ Caption verzonden — wacht tot de tijd om is</p>
+  <div v-if="question" class="pub-phone meme-phone">
+    <template v-if="meme.stage === 'make'">
+      <MemeImage class="meme-preview" :src="p.image" :top="mine ? mine.top : draft.top" :bottom="mine ? mine.bottom : draft.bottom" alt="Jouw meme" />
+      <p v-if="mine" class="pub-wait" role="status">Je meme is binnen.</p>
+      <p v-else-if="locked" class="pub-wait" role="status">De inzendingen zijn gesloten.</p>
+      <form v-else class="meme-form" @submit.prevent="send">
+        <label class="pub-field">Bovenste tekst<small>{{ draft.top.length }}/{{ max }}</small><input v-model="draft.top" :maxlength="max" autocomplete="off" enterkeyhint="next" /></label>
+        <label class="pub-field">Onderste tekst<small>{{ draft.bottom.length }}/{{ max }}</small><input v-model="draft.bottom" :maxlength="max" autocomplete="off" enterkeyhint="done" /></label>
+        <button type="submit" class="pub-action" :disabled="!ready">Meme insturen</button>
+      </form>
     </template>
-
-    <!-- host loopt captions af -->
-    <div v-else-if="stage === 'review'" class="p-6 rounded-2xl bg-panel2 border border-white/10 text-center">
-      <p class="text-4xl mb-2">👀</p>
-      <p class="text-lg font-bold">Kijk naar het grote scherm!</p>
-      <p class="text-white/50 text-sm mt-1">De host loopt alle captions door…</p>
-    </div>
-
-    <!-- stemmen -->
-    <div v-else-if="stage === 'vote'">
-      <p class="text-lg font-bold mb-3">🗳️ Stem op de grappigste caption!</p>
-      <div class="stack">
-        <button v-for="(c, i) in meme?.captions || []" :key="i" :disabled="hasVoted"
-          @click="vote(i)"
-          :class="['p-3 rounded-xl border text-left font-semibold transition',
-            voted === i ? 'bg-neon/20 border-neon text-neon' : 'bg-panel2 border-white/10 hover:border-neon/50',
-            hasVoted && voted !== i ? 'opacity-40' : '']">
-          {{ c.caption || `Caption ${i + 1}` }}
-        </button>
-      </div>
-      <p v-if="hasVoted" class="text-cyan text-sm mt-2">✓ Stem uitgebracht</p>
-    </div>
-
-    <!-- klaar -->
-    <div v-else class="p-6 rounded-2xl bg-panel2 border border-white/10 text-center">
-      <p class="text-4xl mb-2">🏆</p>
-      <p class="text-lg font-bold">Kijk naar het scherm voor de winnaar!</p>
-    </div>
+    <template v-else-if="meme.stage === 'present' && current">
+      <MemeImage class="meme-preview" :src="p.image" :top="current.top" :bottom="current.bottom" />
+      <p class="meme-position" role="status">{{ meme.idx + 1 }} van {{ meme.entries.length }}</p>
+    </template>
+    <template v-else-if="meme.stage === 'overview'">
+      <p class="pub-wait" role="status">Bespreek samen wie wint.</p>
+      <ol class="meme-thumbs"><li v-for="(entry, i) in meme.entries" :key="entry.id"><MemeImage :src="p.image" :top="entry.top" :bottom="entry.bottom" /><small>{{ Number(i) + 1 }}</small></li></ol>
+    </template>
+    <template v-else-if="meme.stage === 'awarded'">
+      <p v-if="!meme.winners?.length" class="pub-wait" role="status">Geen punten deze keer.</p>
+      <figure v-for="winner in meme.winners" :key="winner.id" class="meme-winner">
+        <MemeImage :src="p.image" :top="winner.top" :bottom="winner.bottom" />
+        <figcaption><strong>{{ winner.name }}</strong><span>+{{ winner.points }} punten</span></figcaption>
+      </figure>
+    </template>
   </div>
 </template>

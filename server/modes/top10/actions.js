@@ -1,3 +1,5 @@
+import { norm } from '../shared.js';
+
 // Top 10: beurtspel — volgorde = huidige ranglijst (eenmalig vastgelegd), 3 levens pp
 export function initializeQuestion({ quiz, db, getScores, getPlayers, setQ }) {
   const s = quiz.settings;
@@ -12,13 +14,17 @@ export function initializeQuestion({ quiz, db, getScores, getPlayers, setQ }) {
 }
 
 // ----- Top 10: beurtgebaseerd -----
-export function answer({ quiz, player, payload, setQ }) {
+export function answer({ quiz, player, payload, question, db, setQ }) {
   const s = quiz.settings, g = s.top10;
   if (!g || g.done) return 'Ronde afgelopen';
   if (g.order[g.turn] !== player.id) return 'Niet jouw beurt';
   const guess = String(payload?.guess ?? '').trim().slice(0, 2000);
   if (!guess) return 'Leeg antwoord';
   if (g.pending) return 'Host beoordeelt nog een gok';
+  const same = text => norm(text) === norm(guess);
+  const prev = db.prepare('SELECT payload FROM answers WHERE question_id=? AND player_id=?').get(question.id, player.id);
+  if (prev && (JSON.parse(prev.payload).guesses || []).some(same)) return 'Die heb je al geprobeerd';
+  if (g.found.some(f => same(f.text))) return 'Die staat al op het bord';
   // gok gaat naar de host voor beoordeling
   g.pending = { player_id: player.id, name: player.name, guess };
   setQ(quiz, { settings: JSON.stringify(s) });

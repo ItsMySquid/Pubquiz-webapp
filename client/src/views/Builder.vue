@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useBuilder } from '../composables/useBuilder';
-import { modes } from '../modes';
+import { modes, nounOf, capital } from '../modes';
 import { roundPenalty } from '../rounds/settings';
 import SlideCanvas from '../components/SlideCanvas.vue';
 import RoundSettings from '../components/RoundSettings.vue';
@@ -33,14 +33,16 @@ const count = (r: any) => r.questions.filter((q: any) => q.payload.kind !== 'sli
 const modeName = (r: any) => catalog.value.find(m => m.id === r.type)?.name || r.type;
 const incomplete = (r: any) => issues.value.filter(issue => issue.round_id === r.id).length;
 const mode = computed(() => catalog.value.find(m => m.id === round.value?.type));
+const word = computed(() => nounOf(round.value?.type));
 const preview = computed(() => ({
   title: quiz.value?.title || '', team_mode: quiz.value?.settings.teamMode, phase: question.value?.payload.kind === 'slide' ? 'slide' : previewReveal.value ? 'reveal' : 'question',
   theme: { ...quiz.value?.theme, ...round.value?.config.theme }, penalty: roundPenalty(quiz.value?.settings, round.value?.config),
   round: round.value, question: question.value, round_idx: quiz.value?.rounds.indexOf(round.value) || 0, round_count: quiz.value?.rounds.length || 0,
   timeline: (round.value?.questions || []).filter((q: any) => q.payload.starter).map((q: any) => ({ ...q.answer, q: q.id })).sort((a: any, b: any) => a.year - b.year),
+  hitster_target: round.value?.config.target,
   question_idx: round.value?.questions.indexOf(question.value) || 0, question_count: round.value?.questions.filter((q: any) => q.payload.kind !== 'slide').length || 0, players: [], scores: [],
 }));
-const label = (q: any) => q.payload.title || q.payload.text || q.payload.quote || q.answer.title || 'Nog invullen';
+const label = (q: any) => q.payload.title || q.payload.text || q.payload.quote || q.payload.category || q.answer.title || q.answer.text || q.answer.name || 'Nog invullen';
 function move(kind: 'rounds' | 'questions', items: any[], from: number, to: number) {
   if (to < 0 || to >= items.length || from === to) return;
   const ids = items.map(item => item.id);
@@ -81,26 +83,26 @@ async function confirmDelete() { if (deleting.value) await remove(deleting.value
           <h2>{{ round.title }} <small>{{ modeName(round) }}</small></h2>
           <Button @click="openTab('rondes')">Terug naar rondes</Button>
         </div>
-          <Card class="stack question-list" aria-label="Vragen">
-            <h2>Vragen</h2>
-            <p v-if="!round.questions.length" class="muted">Nog geen vragen. Elke vraag die je toevoegt wordt een dia.</p>
+          <Card class="stack question-list" :aria-label="capital(word.many)">
+            <h2>{{ capital(word.many) }}</h2>
+            <p v-if="!round.questions.length" class="muted">Nog geen {{ word.many }}. Alles wat je toevoegt wordt een dia.</p>
             <SortList :items="round.questions" :disabled="busy" @move="(from, to) => move('questions', round.questions, from, to)">
-              <template #default="{ item: q }"><Button :aria-pressed="question?.id === q.id" @click="select(round, q)">{{ q.payload.kind === 'slide' ? 'Dia: ' : 'Vraag: ' }}{{ label(q) }}</Button></template>
+              <template #default="{ item: q }"><Button :aria-pressed="question?.id === q.id" @click="select(round, q)">{{ q.payload.kind === 'slide' ? 'Dia: ' : capital(word.one) + ': ' }}{{ label(q) }}</Button></template>
             </SortList>
             <small v-if="round.questions.length > 1">Sleep om de volgorde te wijzigen.</small>
-            <div class="row"><Button primary :disabled="busy" @click="addQuestion(false)">Vraag toevoegen</Button><Button :disabled="busy" @click="addQuestion(true)">Dia zonder vraag toevoegen</Button></div>
+            <div class="row"><Button primary :disabled="busy" @click="addQuestion(false)">{{ capital(word.one) }} toevoegen</Button><Button :disabled="busy" @click="addQuestion(true)">Dia zonder {{ word.one }} toevoegen</Button></div>
           </Card>
 
         <div class="stack editor">
-          <div class="preview" aria-label="Voorbeeld van het grote scherm"><SlideCanvas v-if="question" :state="preview" /><div v-else class="card">Kies of maak een vraag om de dia te zien.</div></div>
+          <div class="preview" aria-label="Voorbeeld van het grote scherm"><SlideCanvas v-if="question" :state="preview" /><div v-else class="card">Kies of maak {{ word.one === 'vraag' ? 'een vraag' : 'een ' + word.one }} om de dia te zien.</div></div>
           <label class="row"><input v-model="previewReveal" type="checkbox" /> Antwoord tonen in voorbeeld</label>
-          <Card v-if="question" class="stack" aria-label="Vraag invullen">
-            <h2>{{ question.payload.kind === 'slide' ? 'Dia invullen' : 'Vraag invullen' }}</h2>
+          <Card v-if="question" class="stack" :aria-label="capital(word.one) + ' invullen'">
+            <h2>{{ question.payload.kind === 'slide' ? 'Dia' : capital(word.one) }} invullen</h2>
             <div v-if="question.payload.kind === 'slide'" class="stack"><label>Titel<input v-model="question.payload.title" /></label><label>Tekst<textarea v-model="question.payload.text" rows="4" /></label><label>Afbeelding</label><MediaInput v-model="question.payload.image" /><label>Video</label><MediaInput v-model="question.payload.video" /></div>
             <component :is="modes[round.type]?.form" v-else :key="question.id" :model-value="question" @delete="deleting = { kind: 'question', id: question.id }" />
             <div class="row">
-              <label class="grow">Indeling<select v-model="question.payload.layout"><option value="text">Alleen tekst</option><option value="split">Beeld naast tekst</option><option value="full">Beeldvullend</option></select></label>
-              <label v-if="question.payload.kind !== 'slide' && mode?.timerAllowed" class="grow">Timer voor deze vraag<input type="number" :value="question.payload.timerSeconds" min="0" max="3600" placeholder="Volgt de ronde" @input="override(question.payload, $event)" /></label>
+              <label v-if="!modes[round.type]?.ownReview || question.payload.kind === 'slide'" class="grow">Indeling<select v-model="question.payload.layout"><option value="text">Alleen tekst</option><option value="split">Beeld naast tekst</option><option value="full">Beeldvullend</option></select></label>
+              <label v-if="question.payload.kind !== 'slide' && mode?.timerAllowed" class="grow">Timer voor {{ word.this }}<input type="number" :value="question.payload.timerSeconds" min="0" max="3600" placeholder="Volgt de ronde" @input="override(question.payload, $event)" /></label>
             </div>
             <div class="row"><Button :disabled="busy" @click="duplicate('question', question.id)">Dia dupliceren</Button><Button danger @click="deleting = { kind: 'question', id: question.id }">Dia verwijderen</Button></div>
           </Card>
@@ -115,7 +117,7 @@ async function confirmDelete() { if (deleting.value) await remove(deleting.value
             <template #default="{ item: r, index: ri }">
               <Button class="round-card" :aria-pressed="round?.id === r.id" @click="select(r)">
                 <strong>{{ ri + 1 }}. {{ r.title }}</strong>
-                <small>{{ modeName(r) }}, {{ count(r) }} {{ count(r) === 1 ? 'vraag' : 'vragen' }}</small>
+                <small>{{ modeName(r) }}, {{ count(r) }} {{ count(r) === 1 ? nounOf(r.type).one : nounOf(r.type).many }}</small>
                 <small v-if="roundPenalty(quiz.settings, r.config)?.wrong">{{ roundPenalty(quiz.settings, r.config)?.wrongIcon }} {{ roundPenalty(quiz.settings, r.config)?.wrong }}</small>
                 <small v-if="incomplete(r)" class="warning">{{ incomplete(r) }} nog in te vullen</small>
               </Button>
@@ -127,22 +129,25 @@ async function confirmDelete() { if (deleting.value) await remove(deleting.value
         </aside>
 
         <Card v-if="round" class="stack">
-          <Button primary class="big" @click="openQuestions(round.id)">Vragen beheren ({{ count(round) }})</Button>
+          <Button primary class="big" @click="openQuestions(round.id)">{{ capital(word.many) }} beheren ({{ count(round) }})</Button>
           <RoundSettings :key="round.id" :round="round" :defaults="quiz.settings" :rules="mode?.rules || []" :timer-allowed="!!mode?.timerAllowed" :base-theme="quiz.theme" />
           <div class="row"><Button :disabled="busy" @click="duplicate('round', round.id)">Ronde dupliceren</Button><Button danger @click="deleting = { kind: 'round', id: round.id }">Ronde verwijderen</Button></div>
         </Card>
         <Card v-else class="stack"><h2>Begin met een ronde</h2><p>Kies links een spelmodus en voeg je eerste ronde toe.</p></Card>
 
         <div class="stack design-column">
-          <div class="preview" aria-label="Voorbeeld van het grote scherm"><SlideCanvas v-if="question" :state="preview" /><div v-else class="card">Kies of maak een vraag om de dia te zien.</div></div>
+          <div class="preview" aria-label="Voorbeeld van het grote scherm"><SlideCanvas v-if="question" :state="preview" /><div v-else class="card">Kies of maak {{ word.one === 'vraag' ? 'een vraag' : 'een ' + word.one }} om de dia te zien.</div></div>
           <label class="row"><input v-model="previewReveal" type="checkbox" /> Antwoord tonen in voorbeeld</label>
           <Card class="stack"><h2>Controle voor de start</h2><p v-if="!issues.length">Alle vragen zijn compleet.</p><ul v-else><li v-for="(issue, index) in issues" :key="index"><button type="button" @click="showIssue(issue)">{{ issue.message }}</button></li></ul></Card>
           <Card v-if="mode" class="stack" aria-label="Uitleg spelmodus">
-            <h2>Uitleg {{ mode.name }}</h2>
+            <component :is="modes[round.type]?.foldGuide ? 'details' : 'div'" class="stack">
+              <summary v-if="modes[round.type]?.foldGuide">Zo werkt deze ronde</summary>
+              <h2 v-else>Uitleg {{ mode.name }}</h2>
             <dl class="mode-guide">
               <dt>Wat vul je in</dt><dd>{{ mode.guide?.fill }}</dd>
               <dt>Zo ervaart de deelnemer het</dt><dd>{{ mode.explanation }}</dd>
             </dl>
+            </component>
           </Card>
         </div>
       </fieldset>

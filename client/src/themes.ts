@@ -3,7 +3,7 @@ export const themes = Object.fromEntries(['licht', 'donker'].map((name, index) =
   const prefix = index ? 'dark' : 'light';
   return [name, { name, backgroundColor: `var(--${prefix}-bg)`, panelColor: `var(--${prefix}-panel)`, textColor: `var(--${prefix}-text)`, accentColor: `var(--${prefix}-accent)`, accentColor2: `var(--${prefix}-accent2)`, fontFamily: 'var(--font-system)', backgroundImage: '', logo: '' }];
 })) as Record<string, any>;
-export const safeMedia = (url: unknown): string => typeof url === 'string' && (/^https?:\/\//i.test(url) || /^\/uploads\/[a-zA-Z0-9.-]+$/.test(url)) ? url : '';
+export const safeMedia = (url: unknown): string => typeof url === 'string' && (/^https?:\/\//i.test(url) || /^\/(uploads|media)\/[a-zA-Z0-9.-]+$/.test(url)) ? url : '';
 export function themeStyle(theme: any = {}): CSSProperties {
   const value = { ...themes.licht, ...theme };
   const image = safeMedia(value.backgroundImage).replace(/["\\\n\r]/g, '');

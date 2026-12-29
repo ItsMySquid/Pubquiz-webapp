@@ -1,16 +1,28 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import Vinyl from './Vinyl.vue';
+import Outcome from './Outcome.vue';
 import { layoutBoard, showArtist, showTitle, yearSize } from './layout';
 
-const props = defineProps<{ question: any; revealed: boolean; timeline?: any[]; target?: number; won?: boolean; players?: any[]; answers?: number }>();
+const props = defineProps<{ question: any; revealed: boolean; timeline?: any[]; target?: number; won?: boolean; players?: any[]; answers?: number; state?: any }>();
+// Pas in beeld als het ertoe doet: gewonnen, verloren of bijna geen ruimte meer voor een misser.
+const standing = computed(() => {
+  const s = props.state;
+  if (!s) return null;
+  if (s.hitster_won) return { kind: 'won', text: 'Doel gehaald! Jullie hebben gewonnen' };
+  if (s.hitster_lost) return { kind: 'lost', text: 'Verloren: het doel is niet meer haalbaar' };
+  if (!s.hitster_reachable || !(s.hitster_remaining <= 2 || s.hitster_needed === s.hitster_remaining)) return null;
+  const songs = s.hitster_remaining === 1 ? 'Laatste nummer' : `Nog ${s.hitster_remaining} nummers`;
+  return { kind: 'tight', text: `${songs}, nog ${s.hitster_needed} ${s.hitster_needed === 1 ? 'plaat' : 'platen'} nodig` };
+});
 const answer = computed(() => props.question?.answer || {});
 const cards = computed(() => (props.timeline || []).map(card => ({ ...card, key: card.q ?? `${card.title}|${card.year}` })));
 const placed = computed(() => props.revealed && cards.value.some(card => card.q === props.question?.id));
 
 const root = ref<HTMLElement>(), width = ref(1240), height = ref(560);
 const stage = computed(() => cards.value.length > 12 ? 156 : 190);
-const layout = computed(() => layoutBoard(cards.value.length, width.value, height.value - stage.value));
+// De melding over winst of verlies krijgt een eigen strook, zodat hij niets bedekt.
+const layout = computed(() => layoutBoard(cards.value.length, width.value, height.value - stage.value - (standing.value ? 62 : 0)));
 let observer: ResizeObserver;
 onMounted(() => {
   observer = new ResizeObserver(() => { width.value = root.value!.clientWidth; height.value = root.value!.clientHeight; });
@@ -49,9 +61,13 @@ const position = (card: any, index: number) => {
       </li>
     </ol>
 
+    <p v-if="standing" :class="['hit-standing', standing.kind]" :style="{ bottom: stage + 8 + 'px' }" role="status">{{ standing.text }}</p>
+
+    <Outcome v-if="revealed && state && (state.hitster_won || state.hitster_lost)" :state="state" />
+
     <div class="hit-stage" :style="{ height: stage + 'px' }">
       <template v-if="!revealed">
-        <p class="hit-side"><strong>Nummer {{ question.idx + 1 }}</strong><span>Waar hoort deze plaat?</span></p>
+        <p class="hit-side"><strong>Nummer {{ state?.question_num || question.idx + 1 }}</strong><span>Waar hoort deze plaat?</span></p>
         <Vinyl class="hit-active" hidden spinning />
         <div class="hit-side hit-votes" role="status">
           <p><strong>{{ answers || 0 }}<template v-if="players?.length"> van {{ players.length }}</template></strong> gestemd</p>
@@ -97,6 +113,10 @@ const position = (card: any, index: number) => {
   .slide-canvas .hit-card { transition: none !important; }
 }
 
+.hit-standing { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: 30px; line-height: 1.3; padding: 2px 26px; border-radius: 99px; }
+.hit-standing.tight { background: #f5a524; color: #22150e; }
+.hit-standing.won { background: #15803d; color: #fff; font-size: 40px; }
+.hit-standing.lost { background: #b91c1c; color: #fff; font-size: 40px; }
 .hit-stage { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 36px; padding: 0 130px; }
 .hit-active { grid-column: 2; height: calc(100% - 14px); }
 .hit-side { display: flex; flex-direction: column; min-width: 0; font-size: 22px; line-height: 1.3; }

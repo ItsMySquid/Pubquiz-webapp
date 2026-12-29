@@ -57,7 +57,7 @@ test('spotify: de host speelt af met het eigen account, ziet fouten en kan numme
   assert.match((await call(host.cookie, '/api/admin/spotify')).data.login_url, /^http:\/\/127\.0\.0\.1:\d+$/, 'Spotify weigert localhost');
 
   const found = (await call(host.cookie, '/api/admin/spotify/search?q=dreams')).data;
-  assert.deepEqual(found, [{ url: 'https://open.spotify.com/track/abc123', title: 'Dreams', artist: 'Fleetwood Mac', year: 1977, image: 'https://i.scdn.co/image/x' }]);
+  assert.deepEqual(found, [{ url: 'https://open.spotify.com/track/abc123', title: 'Dreams', artist: 'Fleetwood Mac', year: 1977, album: 'Rumours', image: 'https://i.scdn.co/image/x' }]);
 
   // Quiz zonder eigenaar, zoals de gedeelde quiz van Dirk.
   const quiz = (await call(host.cookie, '/api/admin/quizzes', 'POST', { title: 'Muziek' })).data;
@@ -77,4 +77,34 @@ test('spotify: de host speelt af met het eigen account, ziet fouten en kan numme
   assert.equal(replay.status, 502);
   assert.match(replay.data.error, /Geen actief apparaat/);
   assert.match((await call(host.cookie, '/api/admin/spotify')).data.error, /Geen actief apparaat/);
+});
+
+test('spotify: na een goed geraden plaat speelt het nummer zachter door, anders stopt het', async () => {
+  const host = (await call(null, '/api/login', 'POST', { email: 'dj@example.test', password: 'Een-veilig-wachtwoord' }));
+  writeFileSync(path.join(dir, 'spotify-play-ok'), '');
+  const quiz = (await call(host.cookie, '/api/admin/quizzes', 'POST', { title: 'Zacht' })).data;
+  const round = (await call(host.cookie, `/api/admin/quiz/${quiz.id}/rounds`, 'POST', { type: 'hitster' })).data;
+  for (const [i, year] of [1970, 1980, 1990].entries()) await call(host.cookie, `/api/admin/round/${round.id}/questions`, 'POST', { payload: { starter: i === 0 }, answer: { title: 'N' + i, artist: 'A', year, spotifyUrl: 'https://open.spotify.com/track/n' + i } });
+  const session = (await call(host.cookie, `/api/admin/quiz/${quiz.id}/sessions`, 'POST', {})).data;
+  const player = (await call(null, '/api/join', 'POST', { code: session.code, name: 'An' })).data;
+  const act = action => call(host.cookie, `/api/admin/session/${session.id}/${action}`, 'POST', {});
+  const before = spotifyCalls().length;
+  const since = () => spotifyCalls().slice(before).map(c => c.address.match(/\/(play|pause|volume)\?(?:volume_percent=(\d+))?/)).filter(Boolean).map(m => m[2] ? m[1] + ' ' + m[2] : m[1]);
+  const settle = () => new Promise(resolve => setTimeout(resolve, 150));
+  await act('start');
+  await act('next');
+  await call(null, '/api/answer', 'POST', { token: player.token, payload: { position: 1 } });
+  await act('next'); // antwoorden sluiten: de muziek loopt door
+  await settle();
+  assert.deepEqual(since(), ['play']);
+  await act('next'); // onthullen: goed geraden
+  await settle();
+  assert.deepEqual(since(), ['play', 'volume 28']);
+  await act('next'); // volgend nummer: eerst weer op volle sterkte
+  await settle();
+  assert.deepEqual(since(), ['play', 'volume 28', 'volume 80', 'play']);
+  await call(null, '/api/answer', 'POST', { token: player.token, payload: { position: 0 } });
+  await act('reveal');
+  await settle();
+  assert.deepEqual(since(), ['play', 'volume 28', 'volume 80', 'play', 'pause']);
 });

@@ -3,7 +3,7 @@ import { modes, validateQuiz } from './modes/index.js';
 import { canUseMode } from './mode-review.js';
 import { rateLimit } from './auth.js';
 import { fullDesign, getDesign, designRounds, designQuestions, createGameSession, copyRounds, transaction } from './designs.js';
-import { ROUND_TYPES, getQuizById, getScores, getPlayers, getAnswers, currentContext, publicState } from './game.js';
+import { ROUND_TYPES, getQuizById, getScores, getPlayers, getHostAnswers, currentContext, publicState } from './game.js';
 
 const validTimer = value => value === undefined || value === null || Number.isInteger(value) && value >= 0 && value <= 3600;
 // Een leeg puntenveld in het formulier komt binnen als lege tekst en betekent: geen eigen waarde.
@@ -120,11 +120,11 @@ export function registerDesignApi(app, broadcast) {
     const nextIndex = modes[ctx.round?.type]?.nextQuestionIndex?.(ctx.questions, after) ?? after + 1;
     const nextRound = ctx.rounds[session.round_idx + 1] || null;
     const next = session.phase === 'finished' ? null : ['round_end', 'scoreboard'].includes(session.phase) ? nextRound : ctx.questions[nextIndex] || nextRound;
-    res.json({ ...session, state: publicState(session), rounds: ctx.rounds, round: ctx.round, question: ctx.question, next, answers: ctx.question ? getAnswers(ctx.question.id) : [], players: getPlayers(session.id), scores: getScores(session.id) });
+    res.json({ ...session, state: publicState(session), extra: modes[ctx.round?.type]?.hostState?.(ctx) || {}, rounds: ctx.rounds, round: ctx.round, question: ctx.question, next, answers: ctx.question ? getHostAnswers(ctx.question.id) : [], players: getPlayers(session.id), scores: getScores(session.id) });
   });
   app.get('/api/admin/session/:id/answers/:qid', (req, res) => {
     if (!db.prepare('SELECT 1 FROM questions x JOIN rounds r ON r.id=x.round_id WHERE x.id=? AND r.quiz_id=?').get(req.params.qid, req.params.id)) return res.status(404).json({ error: 'Niet gevonden' });
-    res.json(getAnswers(req.params.qid));
+    res.json(getHostAnswers(req.params.qid));
   });
   app.put('/api/admin/answer/:id', (req, res) => {
     if (typeof req.body.score !== 'number' || !Number.isFinite(req.body.score)) return res.status(400).json({ error: 'Ongeldige score' });

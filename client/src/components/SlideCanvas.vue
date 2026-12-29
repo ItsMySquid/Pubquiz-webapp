@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue';
-import { modes } from '../modes';
+import { modes, onBoard, nounOf, capital } from '../modes';
+import PubIntro from './PubIntro.vue';
 import { themeStyle, safeMedia } from '../themes';
 import Countdown from './Countdown.vue';
 import Penalty from './Penalty.vue';
@@ -12,9 +13,19 @@ const content = ref<HTMLElement>();
 const scale = ref(1), left = ref(0), top = ref(0), fit = ref(1);
 let observer: ResizeObserver;
 // Een speelveldmodus krijgt de hele dia, met een eigen achtergrond zolang de maker er geen koos.
-const board = computed(() => !!modes[props.state?.round?.type]?.board && ['question', 'reveal'].includes(props.state.phase) && !!props.state.question);
-const backdrop = computed(() => board.value && !props.state.theme?.backgroundImage && !props.state.theme?.backgroundColor ? modes[props.state.round.type].board : '');
-const style = computed(() => themeStyle(backdrop.value ? { backgroundColor: '#1d0f33', panelColor: '#2f1a4a', textColor: '#fff5e8', accentColor: 'var(--dark-accent)', accentColor2: 'var(--dark-accent2)', ...props.state.theme, backgroundImage: '' } : props.state?.theme));
+const board = computed(() => onBoard(props.state));
+const mode = computed(() => modes[props.state?.round?.type]);
+const intro = computed(() => props.state?.phase === 'round_intro');
+// De aankondiging van een ronde krijgt al de achtergrond van die ronde.
+const backdrop = computed(() => (board.value || intro.value && mode.value?.board) && !props.state.theme?.backgroundImage && !props.state.theme?.backgroundColor ? modes[props.state.round.type].board : '');
+// Rechtsboven: welke vraag (of welk nummer) dit is; buiten de vragen het aantal deelnemers.
+const counter = computed(() => {
+  const s = props.state;
+  if (['question', 'reveal'].includes(s?.phase) && s.question) return `${capital(nounOf(s.round?.type).one)} ${s.question_num || s.question_idx + 1} van ${s.question_count}`;
+  const n = s?.players?.length || 0;
+  return `${n} ${s?.team_mode === 'individueel' ? (n === 1 ? 'deelnemer' : 'deelnemers') : (n === 1 ? 'team' : 'teams')}`;
+});
+const style = computed(() => themeStyle(backdrop.value ? { backgroundColor: mode.value?.colors?.[0] || '#1a100b', panelColor: mode.value?.colors?.[1] || '#2b1b12', textColor: '#fff5e8', accentColor: 'var(--dark-accent)', accentColor2: 'var(--dark-accent2)', ...props.state.theme, backgroundImage: '' } : props.state?.theme));
 function resize() {
   if (!shell.value) return;
   const width = shell.value.clientWidth, height = shell.value.clientHeight;
@@ -38,23 +49,26 @@ watch(() => props.state, () => nextTick(resize), { deep: true });
     <article v-if="state" :class="['slide-canvas', { board }]" :style="{ ...style, ...(backdrop ? { backgroundImage: `url('${backdrop}')` } : {}), transform: `scale(${scale})`, left: left + 'px', top: top + 'px' }" @load.capture="resize">
       <PubLobby v-if="state.phase === 'lobby'" :state="state" :qr="qr" :join-url="joinUrl" />
       <template v-else>
-      <header><div class="row"><img v-if="safeMedia(state.theme?.logo)" :src="state.theme.logo" alt="Quizlogo" class="logo" /><img v-else src="/mark.png" alt="" class="canvas-mark" /><h1>{{ state.title }}</h1></div><Countdown :state="state" /><span>{{ state.players?.length || 0 }} {{ state.team_mode === 'individueel' ? (state.players?.length === 1 ? 'deelnemer' : 'deelnemers') : (state.players?.length === 1 ? 'team' : 'teams') }}</span></header>
-      <main v-if="board">
-        <component :is="modes[state.round.type].display" :question="state.question" :revealed="state.phase === 'reveal'" :players="state.players || []" :timeline="state.timeline" :target="state.hitster_target" :won="state.hitster_won" :answers="state.answer_count || 0" />
+      <header v-if="!mode?.immersive?.(state)"><div class="row"><img v-if="safeMedia(state.theme?.logo)" :src="state.theme.logo" alt="Quizlogo" class="logo" /><img v-else src="/mark.png" alt="" class="canvas-mark" /><h1>{{ state.title }}</h1></div><Countdown :state="state" /><span class="counter">{{ counter }}</span></header>
+      <main v-if="board && mode?.fit" ref="main">
+        <div ref="content" class="fitted-content" :style="{ transform: `translate(-50%, -50%) scale(${fit})` }">
+          <component :is="mode.display" :key="state.question.id" :question="state.question" :revealed="state.phase !== 'question'" :state="state" :players="state.players || []" :answers="state.answer_count || 0" :top10="state.top10" />
+        </div>
+      </main>
+      <main v-else-if="board">
+        <component :is="modes[state.round.type].display" :question="state.question" :revealed="state.phase !== 'question'" :state="state" :players="state.players || []" :timeline="state.timeline" :target="state.hitster_target" :won="state.hitster_won" :answers="state.answer_count || 0" />
       </main>
       <main v-else ref="main">
         <div ref="content" class="fitted-content" :style="{ transform: `translate(-50%, -50%) scale(${fit})` }">
-          <section v-if="state.phase === 'round_intro'" class="stack">
-            <p>Ronde {{ state.round_idx + 1 }} van {{ state.round_count }}</p><h2>{{ state.round?.title }}</h2><ul><li v-for="rule in state.round?.config?.rules || []" :key="rule">{{ rule }}</li></ul>
-          </section>
+          <PubIntro v-if="intro" :state="state" />
           <section v-else-if="state.phase === 'slide'" :class="['stack', 'layout-' + (state.question?.payload?.layout || 'text')]">
             <div><h2>{{ state.question?.payload?.title }}</h2><p>{{ state.question?.payload?.text }}</p></div>
             <video v-if="safeMedia(state.question?.payload?.video)" :src="state.question.payload.video" controls playsinline class="slide-media" />
             <img v-else-if="safeMedia(state.question?.payload?.image)" :src="state.question.payload.image" alt="" class="slide-media" />
           </section>
           <section v-else-if="['question', 'reveal'].includes(state.phase) && state.question" class="stack mode-content">
-            <p>{{ state.round?.title }} · Vraag {{ state.question_num || state.question_idx + 1 }} van {{ state.question_count }} · {{ state.answer_count || 0 }} antwoorden</p>
-            <component :is="modes[state.round?.type]?.display" :question="state.question" :revealed="state.phase === 'reveal'" :players="state.players || []" :timeline="state.timeline" :target="state.hitster_target" :won="state.hitster_won" :top10="state.top10" />
+            <p>{{ state.answer_count || 0 }} antwoorden</p>
+            <component :is="modes[state.round?.type]?.display" :question="state.question" :revealed="state.phase === 'reveal'" :players="state.players || []" :timeline="state.timeline" :target="state.hitster_target" :won="state.hitster_won" :top10="state.top10" :results="state.results" :meme="state.meme" />
           </section>
           <section v-else-if="['scoreboard', 'finished'].includes(state.phase)" class="stack">
             <h2>{{ state.phase === 'finished' ? 'Eindstand' : 'Tussenstand' }}</h2><ol class="score-grid"><li v-for="score in state.scores" :key="score.player_id"><span>{{ score.rank }}. {{ score.name }}</span><strong>{{ score.score }}</strong></li></ol>
@@ -62,7 +76,7 @@ watch(() => props.state, () => nextTick(resize), { deep: true });
           <section v-else-if="state.phase === 'round_end'"><h2>Einde ronde {{ state.round_idx + 1 }}</h2><p>Wacht op de host.</p></section>
         </div>
       </main>
-      <Penalty :penalty="state.penalty" />
+      <Penalty v-if="!intro" :penalty="state.penalty" />
       </template>
     </article>
     <p v-else>Verbinden met de sessie…</p>

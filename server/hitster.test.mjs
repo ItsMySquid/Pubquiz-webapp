@@ -71,3 +71,78 @@ test('hitster: alleen met meerderheid komt een kaart erbij, een keer, en vooraf 
   assert.equal(state.question.answer.title, 'Verdeeld');
   assert.equal(state.timeline.length, 2, 'een van drie is geen meerderheid');
 });
+
+async function setup(title, { target, songs }) {
+  const host = await register(title + '@example.test');
+  db.prepare("UPDATE users SET role='maker' WHERE email=?").run(title + '@example.test');
+  const quiz = (await call(host.cookie, '/api/admin/quizzes', 'POST', { title })).data;
+  const round = (await call(host.cookie, `/api/admin/quiz/${quiz.id}/rounds`, 'POST', { type: 'hitster' })).data;
+  await call(host.cookie, '/api/admin/round/' + round.id, 'PUT', { config: { target } });
+  for (let i = 0; i <= songs; i++) await call(host.cookie, `/api/admin/round/${round.id}/questions`, 'POST', { payload: { starter: i === 0 }, answer: { title: 'Plaat ' + i, artist: 'Artiest', year: 1980 + i } });
+  const session = (await call(host.cookie, `/api/admin/quiz/${quiz.id}/sessions`, 'POST', {})).data;
+  const player = (await call(null, '/api/join', 'POST', { code: session.code, name: 'An' })).data;
+  const act = action => call(host.cookie, `/api/admin/session/${session.id}/${action}`, 'POST', {});
+  const view = async () => (await call(null, '/api/state/' + session.code)).data;
+  const answer = position => call(null, '/api/answer', 'POST', { token: player.token, payload: { position } });
+  await act('start');
+  await act('next');
+  return { act, view, answer };
+}
+
+test('hitster: een neergelegde kaart ligt vast', async () => {
+  const game = await setup('vast', { target: 3, songs: 3 });
+  assert.equal((await game.answer(9)).status, 400, 'die plek bestaat niet');
+  assert.equal((await game.answer(1)).status, 200);
+  const again = await game.answer(0);
+  assert.equal(again.status, 400);
+  assert.match(again.data.error, /niet meer/);
+});
+
+test('hitster: doel gehaald, dan is de ronde klaar', async () => {
+  const game = await setup('winst', { target: 2, songs: 3 });
+  await game.answer(1);
+  await game.act('reveal');
+  let state = await game.view();
+  assert.equal(state.hitster_won, true);
+  await game.act('next');
+  state = await game.view();
+  assert.equal(state.phase, 'round_end', 'de overige twee nummers vervallen');
+  assert.equal(state.hitster_won, true);
+});
+
+test('hitster: niet meer haalbaar is meteen zichtbaar en beeindigt de ronde', async () => {
+  const game = await setup('verlies', { target: 3, songs: 3 });
+  let state = await game.view();
+  assert.deepEqual([state.hitster_needed, state.hitster_remaining, state.hitster_lost], [2, 3, false]);
+  await game.answer(0);
+  await game.act('reveal');
+  state = await game.view();
+  assert.deepEqual([state.hitster_needed, state.hitster_remaining, state.hitster_lost], [2, 2, false], 'nog net haalbaar');
+  await game.act('next');
+  await game.answer(0);
+  await game.act('reveal');
+  state = await game.view();
+  assert.deepEqual([state.hitster_needed, state.hitster_remaining, state.hitster_lost], [2, 1, true]);
+  await game.act('next');
+  assert.equal((await game.view()).phase, 'round_end');
+});
+
+test('hitster: met shuffle komen de nummers in een andere volgorde, zonder shuffle niet', async () => {
+  const host = await register('shuffle@example.test');
+  db.prepare("UPDATE users SET role='maker' WHERE email='shuffle@example.test'").run();
+  const quiz = (await call(host.cookie, '/api/admin/quizzes', 'POST', { title: 'Shuffle' })).data;
+  const round = (await call(host.cookie, `/api/admin/quiz/${quiz.id}/rounds`, 'POST', { type: 'hitster' })).data;
+  for (let i = 0; i <= 12; i++) await call(host.cookie, `/api/admin/round/${round.id}/questions`, 'POST', { payload: { starter: i === 0 }, answer: { title: 'Plaat ' + i, artist: 'A', year: 1980 + i } });
+  const order = async () => {
+    const session = (await call(host.cookie, `/api/admin/quiz/${quiz.id}/sessions`, 'POST', {})).data;
+    await call(host.cookie, `/api/admin/session/${session.id}/start`, 'POST', {});
+    return db.prepare('SELECT answer FROM questions WHERE round_id IN (SELECT id FROM rounds WHERE quiz_id=?) ORDER BY idx,id').all(session.id).map(q => JSON.parse(q.answer).title);
+  };
+  const made = Array.from({ length: 13 }, (_, i) => 'Plaat ' + i);
+  assert.deepEqual(await order(), made);
+  await call(host.cookie, '/api/admin/round/' + round.id, 'PUT', { config: { shuffle: true } });
+  const shuffled = await order();
+  assert.equal(shuffled[0], 'Plaat 0', 'de startkaart blijft staan');
+  assert.deepEqual([...shuffled].sort(), [...made].sort(), 'elk nummer precies een keer');
+  assert.notDeepEqual(shuffled, made);
+});

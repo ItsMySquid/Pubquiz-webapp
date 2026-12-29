@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { modes, catalog, canAddMode, validateQuiz } from './modes/index.js';
 
 test('registry: every mode supplies metadata, validation and scoring; statuses govern permissions', () => {
-  assert.deepEqual(Object.keys(modes).sort(), ['funda', 'general', 'hitster', 'meme', 'moments', 'quotes', 'tekenen', 'top10']);
+  assert.deepEqual(Object.keys(modes).sort(), ['funda', 'general', 'hitster', 'locatie', 'meme', 'moments', 'plaat', 'quotes', 'tekenen', 'top10']);
   for (const mode of Object.values(modes)) {
     assert.ok(mode.name && mode.description && mode.rules.length);
     assert.equal(typeof mode.validate, 'function');

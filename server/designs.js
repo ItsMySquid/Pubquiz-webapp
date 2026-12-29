@@ -32,7 +32,7 @@ function withDefaultPoints(quiz) {
   return quiz.rounds.map(round => ({ ...round, questions: round.questions.map(question => {
     const { payload } = question;
     const points = round.config.points ?? quiz.settings.points;
-    const scored = ['general', 'quotes'].includes(round.type) || round.type === 'funda' && payload.options?.length === 4;
+    const scored = ['general', 'quotes', 'plaat', 'locatie', 'tekenen', 'meme'].includes(round.type) || round.type === 'funda' && payload.options?.length === 4;
     if (!scored || payload.kind === 'slide' || Number.isFinite(payload.points) || !Number.isFinite(points)) return question;
     return { ...question, payload: { ...payload, points } };
   }) }));
