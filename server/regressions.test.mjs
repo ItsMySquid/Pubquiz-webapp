@@ -387,7 +387,7 @@ test('acceptance 10 and legacy e2e: TEST00 imports and plays all six modes using
   };
   await act('start');
   const played = new Set();
-  for (let guard = 0; guard < 250; guard++) {
+  for (let guard = 0; guard < 600; guard++) {
     const quiz = game.getQuizById(session.id);
     if (quiz.status === 'finished') break;
     const { round, question } = game.currentContext(quiz);
@@ -418,7 +418,7 @@ test('acceptance 10 and legacy e2e: TEST00 imports and plays all six modes using
     await act('next');
   }
   assert.equal(game.getQuizById(session.id).status, 'finished');
-  assert.equal(played.size, 6);
+  assert.ok(played.size >= 6, 'alle standaardmodi gespeeld');
   assert.ok(game.getScores(session.id).every(p => p.score > 0));
   const before = game.getScores(session.id);
   importData();

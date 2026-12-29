@@ -3,6 +3,7 @@
     "code": "TEST00",
     "title": "Vrienden Pubquiz",
     "settings": "{\"scoreboardEvery\":2,\"hitsterPoints\":1}",
+    "theme": "{}",
     "rounds": [
       {
         "type": "general",
@@ -64,24 +65,28 @@
         "config": "{\"rules\":[\"Welke prijs hoort bij deze woning? Kies één van de vier opties.\",\"Fout geraden = 3 slokken · Goed = safe.\",\"Goed geraden? Dan neemt de host een shotje! 🥃\"]}",
         "questions": [
           {
-            "payload": "{\"title\":\"Rijtjeshuis in Utrecht\",\"fundaUrl\":\"\",\"location\":\"Utrecht\",\"area\":\"98\",\"buildYear\":\"1934\",\"images\":[\"https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1200&auto=format&fit=crop\"],\"options\":[425000,525000,625000,725000],\"points\":10}",
-            "answer": "{\"choice\":1,\"price\":525000}"
+            "payload": "{\"title\":\"Biezen 82, Boskoop\",\"fundaUrl\":\"\",\"location\":\"Boskoop\",\"area\":\"164\",\"buildYear\":\"\",\"images\":[\"/media/pub-00.jpg\"],\"options\":[775000,825000,875000,950000],\"points\":10}",
+            "answer": "{\"choice\":2,\"price\":875000}"
           },
           {
-            "payload": "{\"title\":\"Appartement in Amsterdam\",\"fundaUrl\":\"\",\"location\":\"Amsterdam\",\"area\":\"72\",\"buildYear\":\"1905\",\"images\":[\"https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&auto=format&fit=crop\"],\"options\":[375000,475000,575000,675000],\"points\":10}",
-            "answer": "{\"choice\":1,\"price\":475000}"
+            "payload": "{\"title\":\"Hoge Duinlaan 13, Waalre\",\"fundaUrl\":\"\",\"location\":\"Waalre\",\"area\":\"446\",\"buildYear\":\"\",\"images\":[\"/media/pub-01.jpg\"],\"options\":[2750000,3100000,3500000,3900000],\"points\":10}",
+            "answer": "{\"choice\":2,\"price\":3500000}"
           },
           {
-            "payload": "{\"title\":\"Vrijstaande villa in Bergen\",\"fundaUrl\":\"\",\"location\":\"Bergen (NH)\",\"area\":\"210\",\"buildYear\":\"1998\",\"images\":[\"https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200&auto=format&fit=crop\"],\"options\":[895000,1095000,1195000,1395000],\"points\":10}",
-            "answer": "{\"choice\":2,\"price\":1195000}"
+            "payload": "{\"title\":\"Torenstraat 3, Alphen aan den Rijn\",\"fundaUrl\":\"\",\"location\":\"Alphen aan den Rijn\",\"area\":\"80\",\"buildYear\":\"\",\"images\":[\"/media/pub-02.jpg\"],\"options\":[350000,400000,425000,475000],\"points\":10}",
+            "answer": "{\"choice\":1,\"price\":400000}"
           },
           {
-            "payload": "{\"title\":\"Boerderij in Drenthe\",\"fundaUrl\":\"\",\"location\":\"Emmen\",\"area\":\"185\",\"buildYear\":\"1928\",\"images\":[\"https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1200&auto=format&fit=crop\"],\"options\":[585000,685000,785000,885000],\"points\":10}",
-            "answer": "{\"choice\":2,\"price\":785000}"
+            "payload": "{\"title\":\"Hoge Gouwe 115, Gouda\",\"fundaUrl\":\"\",\"location\":\"Gouda\",\"area\":\"954\",\"buildYear\":\"\",\"images\":[\"/media/pub-03.jpg\"],\"options\":[1350000,1500000,1650000,1850000],\"points\":10}",
+            "answer": "{\"choice\":2,\"price\":1650000}"
           },
           {
-            "payload": "{\"title\":\"Nieuwbouw hoekwoning in Almere\",\"fundaUrl\":\"\",\"location\":\"Almere\",\"area\":\"122\",\"buildYear\":\"2021\",\"images\":[\"https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&auto=format&fit=crop\"],\"options\":[365000,465000,565000,665000],\"points\":10}",
-            "answer": "{\"choice\":1,\"price\":465000}"
+            "payload": "{\"title\":\"Korte Geuzenstraat 700, Amsterdam\",\"fundaUrl\":\"\",\"location\":\"Amsterdam\",\"area\":\"10\",\"buildYear\":\"\",\"images\":[\"/media/pub-04.jpg\"],\"options\":[95000,108000,125000,140000],\"points\":10}",
+            "answer": "{\"choice\":1,\"price\":108000}"
+          },
+          {
+            "payload": "{\"title\":\"Snip 40, Groningen\",\"fundaUrl\":\"\",\"location\":\"Groningen\",\"area\":\"225\",\"buildYear\":\"\",\"images\":[\"/media/pub-05.jpg\"],\"options\":[795000,825000,875000,925000],\"points\":10}",
+            "answer": "{\"choice\":2,\"price\":875000}"
           }
         ]
       },
@@ -206,6 +211,115 @@
           },
           {
             "payload": "{\"category\":\"Leukste weekend\",\"nominees\":[{\"title\":\"Kandidaat 1\",\"description\":\"…\",\"persons\":\"\"},{\"title\":\"Kandidaat 2\",\"description\":\"…\",\"persons\":\"\"},{\"title\":\"Kandidaat 3\",\"description\":\"…\",\"persons\":\"\"},{\"title\":\"Kandidaat 4\",\"description\":\"…\",\"persons\":\"\"}]}",
+            "answer": "{}"
+          }
+        ]
+      },
+      {
+        "type": "general",
+        "title": "Foto ronde",
+        "config": "{\"rules\":[\"Beschrijf wie of wat je op de foto ziet.\",\"De host keurt na of het antwoord telt.\",\"Goed = safe 🍻 · fout = 3 slokken.\"]}",
+        "questions": [
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-06.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-07.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-08.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-09.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-10.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-11.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-12.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-13.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-14.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-15.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-16.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/schuur-17.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          }
+        ]
+      },
+      {
+        "type": "general",
+        "title": "Geoguessr",
+        "config": "{\"rules\":[\"Je ziet een Street View-locatie — schrijf op waar het is!\",\"Straat én plaats goed = volle punten.\",\"Fout = 3 slokken.\"]}",
+        "questions": [
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Waar is dit?\",\"image\":\"/media/pub-06.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"Grote Esch, Moordrecht\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Waar is dit?\",\"image\":\"/media/pub-07.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"Galgewater, Leiden\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Waar is dit?\",\"image\":\"/media/pub-08.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"Populierenhof, Boskoop\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Waar is dit?\",\"image\":\"/media/pub-09.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"Kaufland, Kleef\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Waar is dit?\",\"image\":\"/media/pub-10.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"Verloostraat, Zwammerdam\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Waar is dit?\",\"image\":\"/media/pub-11.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"Willem de Zwijgerlaan, Alphen aan den Rijn\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Waar is dit?\",\"image\":\"/media/pub-12.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"Bentwoudlaan, Benthuizen\"}"
+          }
+        ]
+      },
+      {
+        "type": "tekenen",
+        "title": "Tekenronde",
+        "config": "{\"rules\":[\"Teken de opdracht zo goed mogelijk op je telefoon.\",\"De host beoordeelt elke tekening goed of fout.\",\"Lelijkste tekening krijgt een opdracht! 🎨\"]}",
+        "questions": [
+          {
+            "payload": "{\"text\":\"Teken een tractor\",\"points\":10}",
+            "answer": "{}"
+          },
+          {
+            "payload": "{\"text\":\"Teken Max\",\"points\":10}",
+            "answer": "{}"
+          },
+          {
+            "payload": "{\"text\":\"Teken jullie droomauto\",\"points\":10}",
             "answer": "{}"
           }
         ]

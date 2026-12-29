@@ -112,7 +112,7 @@ export function publicState(quiz, forPlayer = null) {
     const byPlayer = new Map(ans.map(a => [a.player_id, a]));
     const players = getPlayers(quiz.id);
     state.results = players.filter(p => byPlayer.has(p.id))
-      .map(p => { const a = byPlayer.get(p.id); return { name: p.name, payload: a.payload, score: a.score }; });
+      .map(p => { const a = byPlayer.get(p.id); return { player_id: p.id, name: p.name, payload: a.payload, score: a.score }; });
     state.no_answer = players.filter(p => !byPlayer.has(p.id)).map(p => p.name);
   }
   if (forPlayer) {

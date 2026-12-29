@@ -40,6 +40,7 @@ function fmtAnswer(type: string | undefined, q: any, p: any): string {
     case 'hitster': return `positie ${(p.position ?? 0) + 1}`;
     case 'quotes': return p.sender || '—';
     case 'moments': return pl.nominees?.[p.choice]?.title || `optie ${(p.choice ?? 0) + 1}`;
+    case 'tekenen': return '🎨 tekening';
     case 'top10': { const g = p.guesses || []; return g.length ? g.slice(0, 4).join(', ') + (g.length > 4 ? `… (+${g.length - 4})` : '') : '—'; }
     default: return JSON.stringify(p);
   }
@@ -87,7 +88,7 @@ function fmtAnswer(type: string | undefined, q: any, p: any): string {
             <p class="text-lg text-white/40 uppercase tracking-widest">{{ s.round?.title }} · vraag {{ s.question_idx + 1 }}/{{ s.question_count }}</p>
             <p class="text-lg text-cyan">{{ s.answer_count }}/{{ s.players.length }} geantwoord</p>
           </div>
-          <component :is="comps[s.round?.type || 'general']" :question="s.question" :revealed="revealed" :players="s.players"
+          <component :is="comps[s.round?.type || 'general']" :question="s.question" :revealed="revealed" :players="s.players" :results="(s as any).results"
             :timeline="(s as any).timeline" :target="(s as any).hitster_target" :won="(s as any).hitster_won" :top10="(s as any).top10" />
 
           <!-- Resultaten per speler bij reveal -->
