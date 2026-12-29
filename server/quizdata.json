@@ -221,51 +221,63 @@
         "config": "{\"rules\":[\"Beschrijf wie of wat je op de foto ziet.\",\"De host keurt na of het antwoord telt.\",\"Goed = safe 🍻 · fout = 3 slokken.\"]}",
         "questions": [
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-01.jpg\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-02.jpg\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-03.jpg\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-04.jpg\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-05.jpg\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-06.jpg\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-07.jpg\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-08.jpg\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-09.jpg\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-10.jpg\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-11.jpg\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           },
           {
-            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"\",\"points\":10}",
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-12.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-13.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-14.jpg\",\"points\":10}",
+            "answer": "{\"text\":\"(invullen)\"}"
+          },
+          {
+            "payload": "{\"kind\":\"open\",\"text\":\"Wat zie je op deze foto?\",\"image\":\"/media/foto-15.jpg\",\"points\":10}",
             "answer": "{\"text\":\"(invullen)\"}"
           }
         ]
