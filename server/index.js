@@ -140,8 +140,17 @@ app.post('/api/answer', (req, res) => {
   const p = db.prepare('SELECT * FROM players WHERE token=?').get(token);
   if (!p) return res.status(401).json({ error: 'Onbekende speler' });
   const quiz = getQuizById(p.quiz_id);
-  if (!quiz.question_open || quiz.phase !== 'question' || expired(quiz)) return res.status(400).json({ error: 'Antwoorden gesloten' });
   const { round, question } = currentContext(quiz);
+  if (!quiz.question_open || quiz.phase !== 'question' || expired(quiz)) {
+    const late = modes[round?.type]?.lateAnswer;
+    if (late && question) {
+      const error = late({ ...modeContext(quiz), player: p, payload });
+      if (error) return res.status(400).json({ error });
+      broadcast(getQuizById(quiz.id));
+      return res.json({ ok: true });
+    }
+    return res.status(400).json({ error: 'Antwoorden gesloten' });
+  }
   if (!question) return res.status(400).json({ error: 'Geen actieve vraag' });
 
   if (modes[round.type]?.answer) {

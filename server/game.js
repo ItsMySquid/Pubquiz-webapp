@@ -105,7 +105,7 @@ export function publicState(quiz, forPlayer = null) {
     scores: ['scoreboard', 'finished'].includes(quiz.phase) ? getScores(quiz.id) : [],
     answer_count: question ? db.prepare('SELECT COUNT(*) c FROM answers WHERE question_id=?').get(question.id).c : 0,
   };
-  Object.assign(state, modes[round?.type]?.state?.({ quiz, round, questions, question, state }));
+  Object.assign(state, modes[round?.type]?.state?.({ quiz, round, questions, question, state, db }));
   if (revealed && question) {
     // per-vraag resultaten voor het publieksscherm
     const ans = getAnswers(question.id);

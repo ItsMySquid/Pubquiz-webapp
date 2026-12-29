@@ -81,7 +81,7 @@ async function submit(payload: any) {
             :people="s.round?.config?.people?.length ? s.round.config.people : s.players.map(p => p.name)"
             :locked="locked"
             :submitted="submitted" :timeline="(s as any).timeline || []" :target="(s as any).hitster_target" :myAnswer="s.my_answer"
-            :top10="(s as any).top10" :meId="session?.player_id" :onSubmit="submit" />
+            :top10="(s as any).top10" :meme="(s as any).meme" :meId="session?.player_id" :onSubmit="submit" />
           <div v-if="s.phase === 'reveal' && s.my_answer" class="mt-4 p-3 rounded-xl text-center"
             :class="(s.my_answer.score ?? 0) > 0 ? 'bg-green-500/15 text-green-300' : 'bg-panel2 text-white/50'">
             {{ (s.my_answer.score ?? 0) > 0 ? `+${s.my_answer.score} punten!` : 'Helaas, geen punten' }}

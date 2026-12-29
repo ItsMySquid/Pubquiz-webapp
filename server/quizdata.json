@@ -343,6 +343,37 @@
             "answer": "{}"
           }
         ]
+      },
+      {
+        "type": "meme",
+        "title": "Meme ronde",
+        "config": "{\"rules\":[\"Bedenk binnen 30 seconden de beste caption!\",\"De host loopt alle captions door op het scherm.\",\"Stem op de grappigste — winnaar krijgt de punten!\"]}",
+        "questions": [
+          {
+            "payload": "{\"image\":\"/media/foto-01.jpg\",\"points\":10}",
+            "answer": "{}"
+          },
+          {
+            "payload": "{\"image\":\"/media/foto-04.jpg\",\"points\":10}",
+            "answer": "{}"
+          },
+          {
+            "payload": "{\"image\":\"/media/foto-05.jpg\",\"points\":10}",
+            "answer": "{}"
+          },
+          {
+            "payload": "{\"image\":\"/media/foto-08.jpg\",\"points\":10}",
+            "answer": "{}"
+          },
+          {
+            "payload": "{\"image\":\"/media/foto-13.jpg\",\"points\":10}",
+            "answer": "{}"
+          },
+          {
+            "payload": "{\"image\":\"/media/foto-15.jpg\",\"points\":10}",
+            "answer": "{}"
+          }
+        ]
       }
     ]
   }
