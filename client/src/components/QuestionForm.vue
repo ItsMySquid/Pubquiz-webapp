@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { reactive, watch } from 'vue';
 import MediaInput from './MediaInput.vue';
+import SpotifySearch from './SpotifySearch.vue';
 
 const props = defineProps<{ type: string; modelValue: { payload: any; answer: any }; players?: any[]; people?: string[] }>();
 const emit = defineEmits<{ save: [{ payload: any; answer: any }]; change: [{ payload: any; answer: any }]; delete: [] }>();
@@ -22,6 +23,9 @@ watch([p, a], () => {
   if (loaded && JSON.stringify(value) !== JSON.stringify({ payload: props.modelValue.payload, answer: props.modelValue.answer })) emit('change', value);
 }, { deep: true });
 
+function pickTrack(track: any) {
+  Object.assign(a, { title: track.title, artist: track.artist, year: track.year || a.year, image: track.image || a.image, spotifyUrl: track.url });
+}
 const aliasesStr = (arr?: string[]) => (arr || []).join(', ');
 </script>
 
@@ -95,16 +99,17 @@ const aliasesStr = (arr?: string[]) => (arr || []).join(', ');
     <!-- HITSTER -->
     <template v-else-if="type === 'hitster'">
       <p class="text-white/50 text-sm">Coöperatief: één gedeelde tijdlijn, samen naar 10 kaarten. Vink "startkaart" aan voor nummers die al op tafel liggen (advies: 2).</p>
-      <label class="flex items-center gap-2 text-sm">
+      <SpotifySearch @pick="pickTrack" />
+      <label class="row flex items-center gap-2 text-sm">
         <input type="checkbox" v-model="p.starter" class="accent-yellow-400 w-4 h-4" />
         🃏 Startkaart — ligt al op de tijdlijn, wordt niet gespeeld
       </label>
       <input v-model="a.title" placeholder="Titel (verborgen tot reveal)" class="w-full px-3 py-2 rounded-lg bg-panel2 border border-green-500/30" />
       <div class="flex gap-2">
         <input v-model="a.artist" placeholder="Artiest" class="flex-1 px-3 py-2 rounded-lg bg-panel2 border border-green-500/30" />
-        <input v-model.number="a.year" type="number" placeholder="Jaar" class="w-28 px-3 py-2 rounded-lg bg-panel2 border border-green-500/30" />
+        <input v-model.number="a.year" type="number" placeholder="Jaar" style="width: 7rem; flex: none" class="w-28 px-3 py-2 rounded-lg bg-panel2 border border-green-500/30" />
       </div>
-      <input v-model="a.spotifyUrl" placeholder="Spotify/muziek-link (alleen voor jou)" class="w-full px-3 py-2 rounded-lg bg-panel2 border border-white/10" />
+      <input v-model="a.spotifyUrl" placeholder="Spotify-link (wordt ingevuld bij zoeken)" class="w-full px-3 py-2 rounded-lg bg-panel2 border border-white/10" />
       <MediaInput v-model="a.image" />
     </template>
 

@@ -1,16 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 
-test('installation: manifest and PNG app icons are served without caching account data', async ({ page, request }) => {
-  if (process.env.CAPTURE_ICONS) {
-    const svg = await readFile('client/public/icon.svg', 'utf8');
-    for (const size of [192, 512]) {
-      await page.setViewportSize({ width: size, height: size });
-      await page.setContent(`<html><head><style>body{margin:0}svg{display:block;width:100vw;height:100vh}</style></head><body>${svg}</body></html>`);
-      await page.screenshot({ path: path.join(process.cwd(), 'client', 'public', `icon-${size}.png`) });
-    }
-  }
+test('installation: manifest and PNG app icons are served without caching account data', async ({ request }) => {
   const response = await request.get('/api/manifest.webmanifest');
   expect(response.ok()).toBeTruthy();
   const manifest = await response.json();

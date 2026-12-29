@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="360" viewBox="0 0 200 360" role="img" aria-labelledby="asset-title"><title id="asset-title">Vrouw met donker bobkapsel en crèmekleurige trui</title><g stroke="#2c201d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+ <g id="shadow" stroke="none"><ellipse cx="99" cy="346" rx="65" ry="9" fill="#27170d" opacity=".24"/></g>
+ <path d="M62 64Q56 28 91 23 126 21 137 53L139 123Q117 143 65 124Z" fill="#302722"/>
+ <g id="legs"><path d="M69 206H128L132 265 126 326H103L98 262 91 326H66L66 267Z" fill="#4d3336"/><path d="M97 224 98 262M76 229 72 310M121 233 119 307" fill="none" stroke="#ffffff" stroke-opacity=".12"/>
+ <path d="M65 319H92L94 340Q87 346 58 342L57 334Z" fill="#c17b44"/><path d="M102 320H127L139 334V342H103Z" fill="#c17b44"/><path d="M58 339H92M105 339H136" stroke="#3e3028"/><path d="M72 328h12m26 0h12" stroke="#fff1d2" stroke-width="2"/>
+ </g>
+ <g id="arm-free"><path d="M70 135Q51 138 47 165L45 198 61 214" fill="none" stroke="#c58a60" stroke-width="21"/><path d="M71 130 58 132 46 161 67 172 80 144Z" fill="#f2dfbb"/><path d="M59 202q-7 1-6 10l10 12q5 3 10-3l1-12Z" fill="#c58a60"/><path d="m61 210 5 6" stroke="#a86a49" stroke-width="2"/></g>
+ <g id="body"><path d="M81 118Q99 111 117 118L134 134 128 218Q102 226 66 216L64 140Z" fill="#f2dfbb"/><path d="M78 120 96 132 118 118 109 146 91 145Z" fill="#f3dfb9"/><path d="M70 151 70 213Q79 218 85 219L82 151Z" fill="#cdb78f" stroke="none"/><path d="M97 145v70" fill="none" stroke="#cdb78f" stroke-width="2.5"/><path d="M107 154h15v20h-15Z" fill="#cdb78f" stroke-width="2"/><path d="M108 157h13" stroke="#ffffff" stroke-opacity=".25" stroke-width="2"/><circle cx="99" cy="165" r="1.7" fill="#2c201d" stroke="none"/><circle cx="99" cy="187" r="1.7" fill="#2c201d" stroke="none"/></g>
+ <g id="arm-drink"><path d="M127 136Q145 137 147 167L155 197 164 171" fill="none" stroke="#c58a60" stroke-width="20"/><path d="M127 132 140 134 149 161 129 169 120 144Z" fill="#f2dfbb"/><g transform="translate(164 165)"><g id="object-glass" stroke-width="2.5"><path d="M-10-31H12L9 1H-7Z" fill="#f6e8c9"/><path d="M-7-21H9L7-2H-5Z" fill="#a4b86e" stroke="none"/><path d="M3-12 8-43H16" fill="none" stroke="#e4a95c"/><path d="M-5-25h7m-2 9h6" stroke="#ffebbf"/><path d="M-12-29q-7-7 0-13 8 2 8 9Z" fill="#d5d378"/></g><path d="M-9-3q4-8 9-4l6 5q3 10-5 13-7 1-12-5" fill="#c58a60"/></g></g>
+ <g id="head"><path d="M85 99h29v25q-14 16-29 0Z" fill="#c58a60"/><path d="M85 100h29v12q-19 8-29-2Z" fill="#a86a49" stroke="none"/>
+ <path d="M69 62q-12-4-12 9t13 14M128 62q13-4 13 9t-13 14" fill="#c58a60"/>
+ <path d="M67 52Q68 25 99 26T132 52L130 82Q126 109 101 114 75 111 69 88Z" fill="#c58a60"/>
+ <path d="M125 54 128 78Q124 101 105 109 123 108 130 83L132 54Z" fill="#a86a49" stroke="none"/>
+ 
+ <path d="M61 75Q55 25 90 23 123 17 138 53L134 91 124 79 123 45Q96 71 67 60L66 82Z" fill="#302722"/>
+ <path d="M77 66q8-5 15-1M108 65q8-4 15 1" fill="none" stroke="#302722" stroke-width="3.5"/>
+ <path d="M79 77q5-4 10 0M110 77q5-4 10 0" fill="none"/>
+ 
+ <path d="m101 76-3 11 7 1" fill="none" stroke="#a86a49" stroke-width="2.5"/>
+ 
+ <path d="M87 95q14 6 27-1-5 13-15 12-9-1-12-11Z" fill="#fff0d6" stroke-width="2"/>
+ 
+ <g fill="#f4c368" stroke-width="2"><circle cx="65" cy="87" r="4"/><circle cx="134" cy="87" r="4"/></g>
+ </g></g></svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="nacht" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d0f33"/><stop offset=".65" stop-color="#2a1140"/><stop offset="1" stop-color="#160a22"/></linearGradient>
+    <radialGradient id="roze"><stop offset="0" stop-color="#ff3d8b" stop-opacity=".42"/><stop offset="1" stop-color="#ff3d8b" stop-opacity="0"/></radialGradient>
+    <radialGradient id="oranje"><stop offset="0" stop-color="#fc4a17" stop-opacity=".45"/><stop offset="1" stop-color="#fc4a17" stop-opacity="0"/></radialGradient>
+    <radialGradient id="blauw"><stop offset="0" stop-color="#2fb8ff" stop-opacity=".25"/><stop offset="1" stop-color="#2fb8ff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="spot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9b0" stop-opacity=".16"/><stop offset="1" stop-color="#ffd9b0" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#nacht)"/>
+  <ellipse cx="120" cy="120" rx="520" ry="380" fill="url(#roze)"/>
+  <ellipse cx="1180" cy="660" rx="560" ry="420" fill="url(#oranje)"/>
+  <ellipse cx="660" cy="300" rx="520" ry="300" fill="url(#blauw)"/>
+  <path d="M250 -20 L60 620 L470 620 Z M1030 -20 L810 620 L1220 620 Z" fill="url(#spot)"/>
+  <g fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="2">
+    <g transform="translate(1210 60)"><circle r="90"/><circle r="130"/><circle r="170"/><circle r="210"/><circle r="250"/></g>
+    <g transform="translate(40 690)"><circle r="70"/><circle r="105"/><circle r="140"/><circle r="175"/></g>
+  </g>
+  <g fill="#ff7d4d" fill-opacity=".13">
+    <path d="M300 720v-52h22v52zM330 720v-96h22v96zM360 720v-70h22v70zM390 720v-128h22v128zM420 720v-84h22v84zM450 720v-44h22v44zM480 720v-108h22v108zM510 720v-64h22v64zM540 720v-90h22v90zM570 720v-38h22v38zM688 720v-38h22v38zM718 720v-90h22v90zM748 720v-64h22v64zM778 720v-108h22v108zM808 720v-44h22v44zM838 720v-84h22v84zM868 720v-128h22v128zM898 720v-70h22v70zM928 720v-96h22v96zM958 720v-52h22v52z"/>
+  </g>
+</svg>

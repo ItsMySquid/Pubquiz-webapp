@@ -19,22 +19,23 @@ try { store = JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { store = {}; }
 const save = () => fs.writeFileSync(FILE, JSON.stringify(store, null, 2));
 
 const pending = new Map();
+let lastError = null;
 
 function configured() { return !!store.client_id; }
 function connected() { return !!store.refresh_token; }
 
 function status() {
-  return { configured: configured(), connected: connected(), device_id: store.device_id || null, device_name: store.device_name || null };
+  return { configured: configured(), connected: connected(), device_id: store.device_id || null, device_name: store.device_name || null, error: lastError };
 }
 
 function setClientId(id) { store.client_id = id; delete store.refresh_token; save(); }
 
 const b64url = b => b.toString('base64url');
-function authUrl(redirectUri, userId, quizId) {
+function authUrl(redirectUri, userId, returnTo) {
   for (const [key, value] of pending) if (value.expires < Date.now()) pending.delete(key);
   const verifier = crypto.randomBytes(48).toString('base64url');
   const state = crypto.randomBytes(32).toString('base64url');
-  pending.set(state, { verifier, userId, quizId, expires: Date.now() + 10 * 60 * 1000 });
+  pending.set(state, { verifier, userId, returnTo, expires: Date.now() + 10 * 60 * 1000 });
   const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
   const p = new URLSearchParams({
     client_id: store.client_id, response_type: 'code', redirect_uri: redirectUri, state,
@@ -61,7 +62,8 @@ async function handleCallback(code, redirectUri, state, userId) {
   if (!session || session.userId !== userId || session.expires < Date.now()) throw new Error('Geen geldige auth-sessie');
   pending.delete(state);
   await tokenReq({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: store.client_id, code_verifier: session.verifier });
-  return session.quizId;
+  lastError = null;
+  return session.returnTo;
 }
 
 async function token() {
@@ -101,24 +103,36 @@ const trackUri = async (answer) => {
   return d.tracks?.items?.[0]?.uri || null;
 };
 
+// Een bewaard apparaat kan weg zijn (laptop dicht); dan nemen we wat nu wel openstaat.
 async function ensureDevice() {
-  if (store.device_id) return store.device_id;
   const ds = await devices();
-  const active = ds.find(d => d.is_active) || ds[0];
-  if (!active) throw new Error('Geen Spotify-apparaat actief — open Spotify op je telefoon/laptop');
-  store.device_id = active.id; store.device_name = active.name; save();
-  return store.device_id;
+  const chosen = ds.find(d => d.id === store.device_id) || ds.find(d => d.is_active) || ds[0];
+  if (!chosen) throw new Error('Geen apparaat gevonden. Open Spotify op deze computer of je telefoon.');
+  store.device_id = chosen.id; store.device_name = chosen.name; save();
+  return chosen.id;
 }
 
-async function playQuestion(answer) {
-  if (!connected()) return;
+async function play(answer) {
   try {
     const uri = await trackUri(answer);
-    if (!uri) { console.log('Spotify: geen track gevonden voor', answer.title); return; }
+    if (!uri) throw new Error('Nummer niet gevonden op Spotify: ' + answer.title);
     const dev = await ensureDevice();
     await api('PUT', '/me/player/play?device_id=' + dev, { uris: [uri], position_ms: 0 });
-    console.log('Spotify ▶', answer.artist, '-', answer.title, 'op', store.device_name);
-  } catch (e) { console.log('Spotify play mislukt:', e.message); }
+    lastError = null;
+  } catch (e) { lastError = e.message; throw e; }
+}
+
+// Bij het openen van een vraag mag een Spotify-fout het spel niet stoppen; de host leest hem in het paneel.
+async function playQuestion(answer) {
+  if (connected()) await play(answer).catch(() => {});
+}
+
+async function search(query) {
+  const d = await api('GET', '/search?type=track&limit=8&q=' + encodeURIComponent(query));
+  return (d.tracks?.items || []).map(t => ({
+    url: 'https://open.spotify.com/track/' + t.uri.split(':').pop(), title: t.name, artist: t.artists.map(a => a.name).join(', '),
+    year: Number(String(t.album?.release_date || '').slice(0, 4)) || null, image: t.album?.images?.[0]?.url || '',
+  }));
 }
 
 async function pause() {
@@ -127,5 +141,5 @@ async function pause() {
 }
 
 function disconnect() { delete store.refresh_token; delete store.access_token; save(); }
-return { configured, connected, status, setClientId, authUrl, handleCallback, devices, setDevice, playQuestion, pause, disconnect };
+return { configured, connected, status, setClientId, authUrl, handleCallback, devices, setDevice, play, playQuestion, search, pause, disconnect };
 }

@@ -136,4 +136,24 @@ migrate(3, () => db.exec(`
   CREATE INDEX sessions_design ON quizzes(design_id);
 `));
 
+migrate(4, () => db.exec(`
+  CREATE TABLE mode_reviews (
+    mode_id TEXT PRIMARY KEY,
+    active INTEGER NOT NULL,
+    approved INTEGER NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    reviewed_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    reviewed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+`));
+
+migrate(5, () => db.exec(`
+  CREATE TABLE quiz_collaborators (
+    quiz_id INTEGER NOT NULL REFERENCES quiz_designs(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (quiz_id, user_id)
+  );
+`));
+
 export default db;

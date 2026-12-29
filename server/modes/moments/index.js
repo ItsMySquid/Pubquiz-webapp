@@ -2,6 +2,11 @@ import { required } from '../shared.js';
 
 export default {
   id: 'moments', name: 'Momenten', description: 'Stem op het beste moment.', status: 'test', timerAllowed: true,
+  explanation: 'De deelnemer ziet een paar momenten en stemt op de telefoon op de favoriet. De stemming is anoniem en het moment met de meeste stemmen wint.',
+  guide: {
+    "fill": "Een categorie en minstens twee momenten, elk met titel, omschrijving, betrokken personen en eventueel een afbeelding.",
+    "score": "Geen punten: de stemming bepaalt alleen welk moment wint."
+  },
   rules: ['Stem op je favoriete moment.'],
   validate: ({ payload: p }) => required(Array.isArray(p.nominees) && p.nominees.length >= 2, 'Voeg minstens twee momenten toe.'),
   score({ question, answers, db }) {

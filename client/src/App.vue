@@ -12,7 +12,7 @@ async function logout() {
 }
 </script>
 <template>
-  <nav v-if="!route.meta.fullscreen" class="app-nav" aria-label="Hoofdnavigatie"><RouterLink to="/" class="brand">{{ brand }}</RouterLink><RouterLink to="/spelmodi">Spelmodi</RouterLink><template v-if="account"><RouterLink to="/quizzen">Mijn quizzen</RouterLink><span>{{ account.name }}{{ account.role === 'maker' ? ' · Maker' : '' }}</span><Button @click="logout">uitloggen</Button></template><template v-else><RouterLink to="/inloggen">Inloggen</RouterLink><RouterLink to="/registreren">Account maken</RouterLink></template></nav>
+  <nav v-if="!route.meta.fullscreen" class="app-nav" aria-label="Hoofdnavigatie"><RouterLink to="/" class="brand"><img src="/logo.png" :alt="brand || 'Strafrondje'" /></RouterLink><RouterLink to="/spelmodi">Spelmodi</RouterLink><template v-if="account"><RouterLink to="/quizzen">Mijn quizzen</RouterLink><RouterLink v-if="account.role === 'maker'" to="/beheer">Beheer</RouterLink><span class="who">{{ account.name }}{{ account.role === 'maker' ? ' (maker)' : '' }}</span><Button @click="logout">uitloggen</Button></template><template v-else><RouterLink to="/inloggen">Inloggen</RouterLink><RouterLink to="/registreren">Account maken</RouterLink></template></nav>
   <Message v-if="error" error>{{ error }}</Message>
   <RouterView :key="route.path" />
 </template>

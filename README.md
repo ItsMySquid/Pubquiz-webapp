@@ -1,4 +1,4 @@
-# Pubquiz
+# Strafrondje
 
 Een quizplatform met accounts, eigen quizontwerpen en afzonderlijke spelsessies. Spelers hebben geen account nodig en gebruiken standaard één telefoon per team.
 
@@ -41,7 +41,9 @@ Registreer het account eerst via de website. Wachtwoord wijzigen vraagt tweemaal
 - `/inloggen`, `/registreren`: accountschermen.
 - `/quizzen`: eigen quizzen, dupliceren, verwijderen en eerdere sessies/uitslagen.
 - `/spelmodi`: uitleg en beschikbaarheid.
-- `/quiz/:id`: bouwer met rondes/dia's links, hetzelfde grote-schermvoorbeeld in het midden en instellingen rechts. Wijzigingen worden automatisch opgeslagen; fouten blijven zichtbaar en zijn opnieuw te proberen.
+- `/beheer` (alleen makers): spelmodi beoordelen (nog testen of goedgekeurd), actief of inactief zetten, en de gedeelde quiz uit `quizdata.json` inladen en proefspelen. Een inactieve modus kan niemand toevoegen of starten.
+- `/quiz/:id`: bouwer met de tabbladen **Rondes** (overzicht met per ronde regels, straf, kleuren en achtergrond; **Vragen beheren** opent het vragenscherm met dia-voorbeeld) en **Instellingen** (standaarden voor timer, punten en straf, deelname, logo en medebouwers). Wijzigingen worden automatisch opgeslagen.
+- Medebouwers: de eigenaar nodigt een bestaand account uit op e-mailadres (er wordt geen mail verstuurd). Zij bewerken en spelen; verwijderen en uitnodigen blijft bij de eigenaar. Testmodi starten vraagt de makerrol. Er is geen live samenwerken: ververs om wijzigingen van een ander te zien.
 - `/host/:sessie`: huidig beeld, juist antwoord, volgende stap, antwoorden, punten en deelnemers. De spatiebalk bedient de hoofdknop, behalve tijdens invoer.
 - `/scherm/:code`: groot scherm en QR-code.
 - `/speel/:code`: telefoon, zonder account.
@@ -75,7 +77,7 @@ Gemeten lokale HTTP-belastingstest met 60 gelijktijdige deelnemers, zonder verlo
 
 Tests gebruiken nooit de echte database of `.env`. Browsertests reserveren poorten 3009 en 5178 en weigeren bestaande servers te hergebruiken. GitHub Actions draait `npm test` op Linux, Windows en macOS en bouwt daarnaast de Dockerfile. Een geslaagde lokale Windows-run is geen bewijs dat de remote CI of een echte iPhone al is getest.
 
-Screenshots ontstaan in `test-results/`. Met de omgevingsvariabele `CAPTURE_SCREENS=1` schrijft de browsertest de gevraagde opleverbeelden naar `docs/screenshots/`. De SVG-bron voor de meegeleverde PNG-iconen staat in `client/public/icon.svg`; `CAPTURE_ICONS=1` bij de browsertest genereert de PNG's opnieuw.
+Screenshots ontstaan in `test-results/`. Met de omgevingsvariabele `CAPTURE_SCREENS=1` schrijft de browsertest de gevraagde opleverbeelden naar `docs/screenshots/`. De logo's en iconen staan in `client/public/`: `logo.png` (web), `favicon.png` en `icon-*.png` / `apple-touch-icon.png` (app).
 
 ## Bestaande gedeelde quizdata
 

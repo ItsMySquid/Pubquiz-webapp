@@ -1,6 +1,6 @@
 // Hitster: gedeelde tijdlijn initialiseren met starterkaarten, starters overslaan tijdens spel
 export function initializeRound({ round, db, getQuestions }) {
-  const starters = getQuestions(round.id).filter(x => x.payload.starter).map(x => ({ title: x.answer.title, artist: x.answer.artist, year: +x.answer.year, image: x.answer.image })).sort((a, b) => a.year - b.year);
+  const starters = getQuestions(round.id).filter(x => x.payload.starter).map(x => ({ q: x.id, title: x.answer.title, artist: x.answer.artist, year: +x.answer.year, image: x.answer.image })).sort((a, b) => a.year - b.year);
   round.config = { ...round.config, timeline: starters, won: false };
   db.prepare('UPDATE rounds SET config=? WHERE id=?').run(JSON.stringify(round.config), round.id);
 }

@@ -12,6 +12,7 @@ const router = createRouter({
     { path: '/registreren', component: () => import('./views/Account.vue') },
     { path: '/quizzen', component: () => import('./views/AdminHome.vue'), meta: { private: true } },
     { path: '/spelmodi', component: () => import('./views/Modes.vue') },
+    { path: '/beheer', component: () => import('./views/Beheer.vue'), meta: { private: true, maker: true } },
     { path: '/quiz/:id', component: () => import('./views/Builder.vue'), meta: { private: true } },
     { path: '/host/:sessie', component: () => import('./views/Host.vue'), meta: { private: true } },
     { path: '/scherm/:code', component: () => import('./views/Screen.vue'), meta: { fullscreen: true } },
@@ -26,6 +27,7 @@ const router = createRouter({
 router.beforeEach(async to => {
   try { await refreshAccount(); } catch { account.value = null; }
   if (to.meta.private && !account.value) return '/inloggen';
+  if (to.meta.maker && account.value.role !== 'maker') return '/quizzen';
 });
 createApp(App).use(router).mount('#app');
 if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/service-worker.js').catch(() => {});

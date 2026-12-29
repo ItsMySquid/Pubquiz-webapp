@@ -3,6 +3,12 @@ import { initializeQuestion, answer, judge, state } from './actions.js';
 
 export default {
   id: 'top10', name: 'Top 10', description: 'Raad samen een top tien, om de beurt.', status: 'test', timerAllowed: false,
+  explanation: 'De groep raadt samen een top tien. Wie aan de beurt is, typt op de telefoon een antwoord en de host keurt het goed of fout. Goede antwoorden verschijnen op hun plek in de lijst. Na drie foute gokken is het voorbij.',
+  guide: {
+    "fill": "De titel van de lijst en de tien antwoorden in volgorde, eventueel met andere schrijfwijzen.",
+    "score": "Een goed antwoord levert de punten van die plek op: plek 1 is 10 punten, plek 10 is 1 punt. Samen hebben jullie drie levens.",
+    "note": "Zonder timer. De host moet elke gok zelf goed- of afkeuren."
+  },
   rules: ['Gok om de beurt; de host beoordeelt.', 'Drie foute gokken kosten de drie gedeelde teamlevens.'],
   initializeQuestion, answer, state, actions: { judge },
   validate: ({ payload: p, answer: a }) => [...required(text(p.title), 'Vul de titel van de lijst in.'), ...required(Array.isArray(a.items) && a.items.length > 0 && a.items.every(x => text(x.text)), 'Vul de antwoorden van de lijst in.')],

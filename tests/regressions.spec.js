@@ -78,8 +78,15 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
     await page.route('**/api/state/ABCDE', route => route.fulfill({ json: { ...lobby, players: Array.from({ length: 30 }, (_, i) => ({ id: i + 1, name: 'Deelnemer ' + (i + 1) })) } }));
     await page.goto('/display/ABCDE');
     await expect(page).toHaveURL('/scherm/ABCDE');
-    await expect(page.locator('.player-grid li')).toHaveCount(30);
-    const bounds = await page.locator('.player-grid').boundingBox();
+    // Zoals in het ontwerp: twee volle rijen op de vloer, de rest staat aan de bar.
+    const shown = await page.locator('.player-grid li').count();
+    expect(shown).toBeGreaterThan(0);
+    expect(shown).toBeLessThan(30);
+    await expect(page.getByText(`En nog ${30 - shown} aan de bar.`)).toBeVisible();
+    await expect(page.getByText('30 teams', { exact: true })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Scan om mee te doen' })).toBeVisible();
+    await expect.poll(() => page.locator('.guest img').evaluateAll(all => all.filter(image => image.naturalWidth > 0).length)).toBe(shown);
+    const bounds = await page.locator('.pub').boundingBox();
     expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width);
     const size = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight }));

@@ -1,1 +1,1 @@
-export const APP_NAME = 'Pubquiz';
+export const APP_NAME = 'Strafrondje';

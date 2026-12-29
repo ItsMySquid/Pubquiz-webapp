@@ -24,6 +24,9 @@ export function useBuilder(id: string) {
   const dirty = () => records().some(record => saved.get(record.url) !== JSON.stringify(record.body));
   async function load() {
     const data = await request('GET', '/api/admin/quiz/' + id);
+    // Geïmporteerde quizzen missen soms standaardwaarden; toon wat er feitelijk geldt, zonder iets op te slaan.
+    data.settings = { timerSeconds: 30, teamMode: 'teams', showScoreboard: true, scoreboardEvery: 2, ...data.settings };
+    for (const question of data.rounds.flatMap((r: any) => r.questions)) question.payload.layout ||= 'text';
     quiz.value = data;
     saved.clear();
     for (const record of records()) saved.set(record.url, JSON.stringify(record.body));
@@ -74,7 +77,7 @@ export function useBuilder(id: string) {
   });
   const addQuestion = (slide = false) => run(async () => {
     if (!round.value) return;
-    const payload = slide ? { kind: 'slide', title: '', text: '', layout: 'text' } : round.value.type === 'general' ? { kind: 'mc', text: '', options: ['', ''], points: 10, layout: 'text' } : { layout: 'text' };
+    const payload = slide ? { kind: 'slide', title: '', text: '', layout: 'text' } : round.value.type === 'general' ? { kind: 'mc', text: '', options: ['', ''], layout: 'text' } : { layout: 'text' };
     const added = await request('POST', `/api/admin/round/${round.value.id}/questions`, { payload, answer: {} });
     questionId.value = added.id; await load();
   });

@@ -21,12 +21,12 @@ const remove = () => run(async () => { await request('DELETE', `/api/admin/quiz/
 const showHistory = (quiz: any) => run(async () => { history.value[quiz.id] = await request('GET', `/api/admin/quiz/${quiz.id}/sessions`); });
 </script>
 <template>
-  <main class="page stack"><h1>Mijn quizzen</h1><Message v-if="error" error>{{ error }}</Message>
-    <form class="row" @submit.prevent="create"><Field v-model="title" label="Naam van de nieuwe quiz" maxlength="200" /><Button primary type="submit" :disabled="busy">Nieuwe quiz</Button></form>
-    <p v-if="!quizzes.length">Je hebt nog geen quizzen. Maak hierboven je eerste quiz.</p>
-    <Card v-for="quiz in quizzes" :key="quiz.id" class="stack"><div class="row spread"><h2><RouterLink :to="'/quiz/' + quiz.id">{{ quiz.title }}</RouterLink></h2><div class="row"><Button :disabled="busy" @click="duplicate(quiz)">Dupliceren</Button><Button :disabled="busy" @click="showHistory(quiz)">Eerder gespeeld</Button><Button danger :disabled="busy" @click="deleting = quiz">Verwijderen</Button></div></div>
+  <main class="page stack"><div class="page-head"><div><h1>Mijn quizzen</h1><p>Geef je nieuwe quiz een naam en begin met de eerste ronde.</p></div></div><Message v-if="error" error>{{ error }}</Message>
+    <form class="create card" @submit.prevent="create"><Field v-model="title" label="Naam van de nieuwe quiz" maxlength="200" /><Button primary type="submit" :disabled="busy">Nieuwe quiz</Button></form>
+    <Card v-if="!quizzes.length" class="stack empty"><img src="/mark.png" alt="" /><h2>Nog geen quizzen</h2><p>Maak hierboven je eerste quiz.</p></Card>
+    <div class="quiz-grid"><Card v-for="quiz in quizzes" :key="quiz.id" class="stack quiz-card"><div class="row spread"><h2><RouterLink :to="'/quiz/' + quiz.id">{{ quiz.title }}</RouterLink></h2><span v-if="!quiz.isOwner" class="badge">Je bouwt mee</span><div class="row"><Button :disabled="busy" @click="duplicate(quiz)">Dupliceren</Button><Button :disabled="busy" @click="showHistory(quiz)">Eerder gespeeld</Button><Button v-if="quiz.isOwner" danger :disabled="busy" @click="deleting = quiz">Verwijderen</Button></div></div>
       <div v-if="history[quiz.id]" class="stack"><p v-if="!history[quiz.id].length">Nog geen spelsessies.</p><div v-for="session in history[quiz.id]" :key="session.id" class="card"><RouterLink :to="'/host/' + session.id">{{ session.code }} — {{ session.status === 'finished' ? 'Afgelopen' : session.status === 'live' ? 'Bezig' : 'Lobby' }}</RouterLink><p>{{ session.created_at }}</p><p v-if="session.status === 'finished'">{{ session.scores.map((score: any) => `${score.rank}. ${score.name}: ${score.score}`).join(' · ') }}</p></div></div>
-    </Card>
+    </Card></div>
     <Dialog :open="!!deleting" title="Quiz verwijderen?" confirm-text="Quiz en alle sessies verwijderen" @cancel="deleting = null" @confirm="remove"><p>Je verwijdert “{{ deleting?.title }}” én alle bijbehorende spelsessies, deelnemers, antwoorden en uitslagen. Dit kun je niet ongedaan maken.</p></Dialog>
   </main>
 </template>

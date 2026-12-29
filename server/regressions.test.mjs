@@ -206,7 +206,7 @@ test('migrations: upgrading an existing database twice preserves legacy data', a
     legacy = new DatabaseSync(file);
     assert.equal(legacy.prepare('SELECT title FROM quizzes WHERE id=42').get().title, 'Bewaard');
     assert.equal(legacy.prepare('SELECT owner_id FROM quizzes WHERE id=42').get().owner_id, null);
-    assert.equal(legacy.prepare('SELECT COUNT(*) n FROM migrations').get().n, 3);
+    assert.equal(legacy.prepare('SELECT COUNT(*) n FROM migrations').get().n, 5);
     assert.equal(legacy.prepare('SELECT title FROM quiz_designs WHERE id=42').get().title, 'Bewaard');
     legacy.close();
   } finally { await rm(legacyDir, { recursive: true, force: true }); }

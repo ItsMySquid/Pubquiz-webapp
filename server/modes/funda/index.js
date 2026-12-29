@@ -2,6 +2,12 @@ import { required, text } from '../shared.js';
 
 export default {
   id: 'funda', name: 'Funda Taxatie', description: 'Raad de vraagprijs van een woning.', status: 'test', timerAllowed: true,
+  explanation: 'De deelnemer ziet de woning met plaats, oppervlakte en bouwjaar en tikt op de telefoon een van de vier prijzen aan. Bij de onthulling verschijnt de echte vraagprijs.',
+  guide: {
+    "fill": "Omschrijving van de woning, foto's, plaats, oppervlakte en bouwjaar, vier prijzen en welke de juiste is.",
+    "score": "Wie de juiste prijs kiest, krijgt de punten.",
+    "note": "Gebruik eigen foto's of foto's die je mag gebruiken."
+  },
   rules: ['Kies de juiste vraagprijs of doe een schatting.'],
   validate: ({ payload: p, answer: a }) => [...required(text(p.title), 'Vul een omschrijving van de woning in.'), ...required(Number.isFinite(+a.price) || Number.isInteger(a.choice), 'Vul de juiste prijs in.')],
   score({ question, answers, db }) {

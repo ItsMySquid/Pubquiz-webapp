@@ -20,7 +20,7 @@ async function submit() {
 }
 </script>
 <template>
-  <main class="page narrow"><Card class="stack"><h1>{{ registering ? 'Account maken' : 'Inloggen' }}</h1>
+  <main class="auth"><div class="auth-side"><img src="/mark.png" alt="" /><p class="brand-type">{{ registering ? 'Jouw vragen, jouw avond.' : 'Fijn dat je er weer bent.' }}</p></div><Card class="stack"><h1>{{ registering ? 'Account maken' : 'Inloggen' }}</h1>
     <form class="stack" @submit.prevent="submit"><Field v-if="registering" v-model="name" label="Naam" required maxlength="100" autocomplete="name" /><Field v-model="email" label="E-mailadres" type="email" required autocomplete="email" /><Field v-model="password" label="Wachtwoord" type="password" required :minlength="registering ? 10 : undefined" maxlength="1024" :autocomplete="registering ? 'new-password' : 'current-password'" /><small v-if="registering">Minimaal 10 tekens.</small><Button primary type="submit" :disabled="busy">{{ registering ? 'Account maken' : 'Inloggen' }}</Button></form>
     <Message v-if="error" error>{{ error }}</Message><RouterLink :to="registering ? '/inloggen' : '/registreren'">{{ registering ? 'Ik heb al een account' : 'Account maken' }}</RouterLink>
   </Card></main>

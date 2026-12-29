@@ -27,6 +27,16 @@ export function copyRounds(source, roundTable, questionTable, quizId) {
     for (const [questionIdx, question] of round.questions.entries()) db.prepare(`INSERT INTO ${questionTable} (round_id,idx,payload,answer) VALUES (?,?,?,?)`).run(roundId, questionIdx, JSON.stringify(question.payload), JSON.stringify(question.answer));
   }
 }
+// Standaardpunten gelden alleen voor vragen zonder eigen punten. Funda-schattingen gebruiken een puntenreeks en blijven ongemoeid.
+function withDefaultPoints(quiz) {
+  return quiz.rounds.map(round => ({ ...round, questions: round.questions.map(question => {
+    const { payload } = question;
+    const points = round.config.points ?? quiz.settings.points;
+    const scored = ['general', 'quotes'].includes(round.type) || round.type === 'funda' && payload.options?.length === 4;
+    if (!scored || payload.kind === 'slide' || Number.isFinite(payload.points) || !Number.isFinite(points)) return question;
+    return { ...question, payload: { ...payload, points } };
+  }) }));
+}
 export function createGameSession(quiz, legacyCode) {
   return transaction(() => {
     const code = legacyCode || newCode();
@@ -34,7 +44,7 @@ export function createGameSession(quiz, legacyCode) {
     delete settings.top10;
     delete settings.top10_order;
     const { lastInsertRowid: id } = db.prepare("INSERT INTO quizzes (design_id,owner_id,code,title,status,settings) VALUES (?,?,?,?,'lobby',?)").run(quiz.id, quiz.owner_id, code, quiz.title, JSON.stringify(settings));
-    copyRounds(quiz.rounds, 'rounds', 'questions', id);
+    copyRounds(withDefaultPoints(quiz), 'rounds', 'questions', id);
     return { id, code };
   });
 }

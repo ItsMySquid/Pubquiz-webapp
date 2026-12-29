@@ -69,6 +69,14 @@ export function scoreQuestion(quiz, round, question) {
 
 // ---------- Public state (no correct answers until revealed) ----------
 
+const NO_ROUND = ['lobby', 'scoreboard', 'finished'];
+// Straf: per veld wint de ronde van de standaard van de quiz.
+function roundPenalty(settings, config) {
+  const pick = (key, fallback = '') => config.penalty?.[key] || settings.penalty?.[key] || fallback;
+  const wrong = pick('wrong'), allCorrect = pick('allCorrect');
+  return wrong || allCorrect ? { wrong, allCorrect, wrongIcon: pick('wrongIcon', '🍻'), allCorrectIcon: pick('allCorrectIcon', '✅') } : null;
+}
+
 export function publicState(quiz, forPlayer = null) {
   const { rounds, round, questions, question } = currentContext(quiz);
   const revealed = ['reveal', 'round_end', 'finished'].includes(quiz.phase) || quiz.phase === 'scoreboard' && (!quiz.settings.scoreboardReturn || ['reveal', 'round_end'].includes(quiz.settings.scoreboardReturn));
@@ -85,7 +93,8 @@ export function publicState(quiz, forPlayer = null) {
     question_ts: quiz.question_ts || 0,
     question_deadline: quiz.question_deadline || 0,
     server_time: Date.now(),
-    theme: quiz.settings.theme || {},
+    theme: { ...quiz.settings.theme, ...(NO_ROUND.includes(quiz.phase) ? null : round?.config.theme) },
+    penalty: round && !NO_ROUND.includes(quiz.phase) ? roundPenalty(quiz.settings, round.config) : null,
     team_mode: quiz.settings.teamMode || 'teams',
     round: round ? { id: round.id, type: round.type, title: round.title, config: { ...round.config, rules: round.config.rules || modes[round.type]?.rules || [] } } : null,
     question: sanitize(question),
