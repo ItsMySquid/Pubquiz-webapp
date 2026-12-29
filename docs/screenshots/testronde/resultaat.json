@@ -1,0 +1,2469 @@
+{
+ "shots": [
+  {
+   "mode": "lobby",
+   "phase": "aangeschoven met regels",
+   "id": "01-lobby-aangeschoven-met-regels",
+   "files": [
+    [
+     "telefoon",
+     "01-lobby-aangeschoven-met-regels-telefoon.png"
+    ],
+    [
+     "klein",
+     "01-lobby-aangeschoven-met-regels-klein.png"
+    ],
+    [
+     "scherm",
+     "01-lobby-aangeschoven-met-regels-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "lobby",
+   "phase": "ronderegels uitgeklapt",
+   "id": "02-lobby-ronderegels-uitgeklapt",
+   "files": [
+    [
+     "telefoon",
+     "02-lobby-ronderegels-uitgeklapt-telefoon.png"
+    ],
+    [
+     "klein",
+     "02-lobby-ronderegels-uitgeklapt-klein.png"
+    ],
+    [
+     "scherm",
+     "02-lobby-ronderegels-uitgeklapt-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "lobby",
+   "phase": "verbinding weg",
+   "id": "03-lobby-verbinding-weg",
+   "files": [
+    [
+     "telefoon",
+     "03-lobby-verbinding-weg-telefoon.png"
+    ]
+   ]
+  },
+  {
+   "mode": "general",
+   "phase": "aankondiging",
+   "id": "04-general-aankondiging",
+   "files": [
+    [
+     "telefoon",
+     "04-general-aankondiging-telefoon.png"
+    ],
+    [
+     "klein",
+     "04-general-aankondiging-klein.png"
+    ],
+    [
+     "scherm",
+     "04-general-aankondiging-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "general",
+   "phase": "vraag",
+   "id": "05-general-vraag",
+   "files": [
+    [
+     "telefoon",
+     "05-general-vraag-telefoon.png"
+    ],
+    [
+     "klein",
+     "05-general-vraag-klein.png"
+    ],
+    [
+     "scherm",
+     "05-general-vraag-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "general",
+   "phase": "gekozen",
+   "id": "06-general-gekozen",
+   "files": [
+    [
+     "telefoon",
+     "06-general-gekozen-telefoon.png"
+    ],
+    [
+     "scherm",
+     "06-general-gekozen-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "general",
+   "phase": "bevestigd en wachten",
+   "id": "07-general-bevestigd-en-wachten",
+   "files": [
+    [
+     "telefoon",
+     "07-general-bevestigd-en-wachten-telefoon.png"
+    ],
+    [
+     "scherm",
+     "07-general-bevestigd-en-wachten-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "general",
+   "phase": "onthulling goed en fout",
+   "id": "08-general-onthulling-goed-en-fout",
+   "files": [
+    [
+     "telefoon",
+     "08-general-onthulling-goed-en-fout-telefoon.png"
+    ],
+    [
+     "klein",
+     "08-general-onthulling-goed-en-fout-klein.png"
+    ],
+    [
+     "scherm",
+     "08-general-onthulling-goed-en-fout-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "general",
+   "phase": "ronde einde",
+   "id": "09-general-ronde-einde",
+   "files": [
+    [
+     "telefoon",
+     "09-general-ronde-einde-telefoon.png"
+    ],
+    [
+     "klein",
+     "09-general-ronde-einde-klein.png"
+    ],
+    [
+     "scherm",
+     "09-general-ronde-einde-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "funda",
+   "phase": "aankondiging Taxatie",
+   "id": "10-funda-aankondiging-taxatie",
+   "files": [
+    [
+     "telefoon",
+     "10-funda-aankondiging-taxatie-telefoon.png"
+    ],
+    [
+     "scherm",
+     "10-funda-aankondiging-taxatie-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "funda",
+   "phase": "vraag vier prijzen",
+   "id": "11-funda-vraag-vier-prijzen",
+   "files": [
+    [
+     "telefoon",
+     "11-funda-vraag-vier-prijzen-telefoon.png"
+    ],
+    [
+     "klein",
+     "11-funda-vraag-vier-prijzen-klein.png"
+    ],
+    [
+     "scherm",
+     "11-funda-vraag-vier-prijzen-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "funda",
+   "phase": "bevestigd en wachten",
+   "id": "12-funda-bevestigd-en-wachten",
+   "files": [
+    [
+     "telefoon",
+     "12-funda-bevestigd-en-wachten-telefoon.png"
+    ],
+    [
+     "scherm",
+     "12-funda-bevestigd-en-wachten-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "funda",
+   "phase": "onthulling met bolletjes",
+   "id": "13-funda-onthulling-met-bolletjes",
+   "files": [
+    [
+     "telefoon",
+     "13-funda-onthulling-met-bolletjes-telefoon.png"
+    ],
+    [
+     "klein",
+     "13-funda-onthulling-met-bolletjes-klein.png"
+    ],
+    [
+     "scherm",
+     "13-funda-onthulling-met-bolletjes-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "funda",
+   "phase": "vraag eigen bedrag",
+   "id": "14-funda-vraag-eigen-bedrag",
+   "files": [
+    [
+     "telefoon",
+     "14-funda-vraag-eigen-bedrag-telefoon.png"
+    ],
+    [
+     "klein",
+     "14-funda-vraag-eigen-bedrag-klein.png"
+    ],
+    [
+     "scherm",
+     "14-funda-vraag-eigen-bedrag-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "funda",
+   "phase": "onthulling eigen bedrag",
+   "id": "15-funda-onthulling-eigen-bedrag",
+   "files": [
+    [
+     "telefoon",
+     "15-funda-onthulling-eigen-bedrag-telefoon.png"
+    ],
+    [
+     "klein",
+     "15-funda-onthulling-eigen-bedrag-klein.png"
+    ],
+    [
+     "scherm",
+     "15-funda-onthulling-eigen-bedrag-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "funda",
+   "phase": "ronde einde",
+   "id": "16-funda-ronde-einde",
+   "files": [
+    [
+     "telefoon",
+     "16-funda-ronde-einde-telefoon.png"
+    ],
+    [
+     "klein",
+     "16-funda-ronde-einde-klein.png"
+    ],
+    [
+     "scherm",
+     "16-funda-ronde-einde-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "tussenstand",
+   "phase": "podium na ronde 2",
+   "id": "17-tussenstand-podium-na-ronde-2",
+   "files": [
+    [
+     "telefoon",
+     "17-tussenstand-podium-na-ronde-2-telefoon.png"
+    ],
+    [
+     "klein",
+     "17-tussenstand-podium-na-ronde-2-klein.png"
+    ],
+    [
+     "scherm",
+     "17-tussenstand-podium-na-ronde-2-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "hitster",
+   "phase": "aankondiging Hitster: winst",
+   "id": "18-hitster-aankondiging-hitster-winst",
+   "files": [
+    [
+     "telefoon",
+     "18-hitster-aankondiging-hitster-winst-telefoon.png"
+    ],
+    [
+     "scherm",
+     "18-hitster-aankondiging-hitster-winst-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "hitster",
+   "phase": "kiezen",
+   "id": "19-hitster-kiezen",
+   "files": [
+    [
+     "telefoon",
+     "19-hitster-kiezen-telefoon.png"
+    ],
+    [
+     "klein",
+     "19-hitster-kiezen-klein.png"
+    ],
+    [
+     "scherm",
+     "19-hitster-kiezen-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "hitster",
+   "phase": "plek gekozen",
+   "id": "20-hitster-plek-gekozen",
+   "files": [
+    [
+     "telefoon",
+     "20-hitster-plek-gekozen-telefoon.png"
+    ],
+    [
+     "scherm",
+     "20-hitster-plek-gekozen-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "hitster",
+   "phase": "kaart ligt vast",
+   "id": "21-hitster-kaart-ligt-vast",
+   "files": [
+    [
+     "telefoon",
+     "21-hitster-kaart-ligt-vast-telefoon.png"
+    ],
+    [
+     "scherm",
+     "21-hitster-kaart-ligt-vast-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "hitster",
+   "phase": "gewonnen",
+   "id": "22-hitster-gewonnen",
+   "files": [
+    [
+     "telefoon",
+     "22-hitster-gewonnen-telefoon.png"
+    ],
+    [
+     "klein",
+     "22-hitster-gewonnen-klein.png"
+    ],
+    [
+     "scherm",
+     "22-hitster-gewonnen-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "quotes",
+   "phase": "aankondiging Wie zei dat?",
+   "id": "23-quotes-aankondiging-wie-zei-dat-",
+   "files": [
+    [
+     "telefoon",
+     "23-quotes-aankondiging-wie-zei-dat--telefoon.png"
+    ],
+    [
+     "scherm",
+     "23-quotes-aankondiging-wie-zei-dat--scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "quotes",
+   "phase": "vraag",
+   "id": "24-quotes-vraag",
+   "files": [
+    [
+     "telefoon",
+     "24-quotes-vraag-telefoon.png"
+    ],
+    [
+     "klein",
+     "24-quotes-vraag-klein.png"
+    ],
+    [
+     "scherm",
+     "24-quotes-vraag-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "quotes",
+   "phase": "bevestigd en wachten",
+   "id": "25-quotes-bevestigd-en-wachten",
+   "files": [
+    [
+     "telefoon",
+     "25-quotes-bevestigd-en-wachten-telefoon.png"
+    ],
+    [
+     "scherm",
+     "25-quotes-bevestigd-en-wachten-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "quotes",
+   "phase": "onthulling met stemmen",
+   "id": "26-quotes-onthulling-met-stemmen",
+   "files": [
+    [
+     "telefoon",
+     "26-quotes-onthulling-met-stemmen-telefoon.png"
+    ],
+    [
+     "klein",
+     "26-quotes-onthulling-met-stemmen-klein.png"
+    ],
+    [
+     "scherm",
+     "26-quotes-onthulling-met-stemmen-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "quotes",
+   "phase": "ronde einde",
+   "id": "27-quotes-ronde-einde",
+   "files": [
+    [
+     "telefoon",
+     "27-quotes-ronde-einde-telefoon.png"
+    ],
+    [
+     "klein",
+     "27-quotes-ronde-einde-klein.png"
+    ],
+    [
+     "scherm",
+     "27-quotes-ronde-einde-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "tussenstand",
+   "phase": "podium na ronde 4",
+   "id": "28-tussenstand-podium-na-ronde-4",
+   "files": [
+    [
+     "telefoon",
+     "28-tussenstand-podium-na-ronde-4-telefoon.png"
+    ],
+    [
+     "klein",
+     "28-tussenstand-podium-na-ronde-4-klein.png"
+    ],
+    [
+     "scherm",
+     "28-tussenstand-podium-na-ronde-4-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "hitster",
+   "phase": "aankondiging Hitster: verlies",
+   "id": "29-hitster-aankondiging-hitster-verlies",
+   "files": [
+    [
+     "telefoon",
+     "29-hitster-aankondiging-hitster-verlies-telefoon.png"
+    ],
+    [
+     "scherm",
+     "29-hitster-aankondiging-hitster-verlies-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "hitster",
+   "phase": "onthulling kaart niet verdiend",
+   "id": "30-hitster-onthulling-kaart-niet-verdiend",
+   "files": [
+    [
+     "telefoon",
+     "30-hitster-onthulling-kaart-niet-verdiend-telefoon.png"
+    ],
+    [
+     "klein",
+     "30-hitster-onthulling-kaart-niet-verdiend-klein.png"
+    ],
+    [
+     "scherm",
+     "30-hitster-onthulling-kaart-niet-verdiend-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "hitster",
+   "phase": "verloren",
+   "id": "31-hitster-verloren",
+   "files": [
+    [
+     "telefoon",
+     "31-hitster-verloren-telefoon.png"
+    ],
+    [
+     "klein",
+     "31-hitster-verloren-klein.png"
+    ],
+    [
+     "scherm",
+     "31-hitster-verloren-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "top10",
+   "phase": "aankondiging Top 10: vakantielanden",
+   "id": "32-top10-aankondiging-top-10-vakantielanden",
+   "files": [
+    [
+     "telefoon",
+     "32-top10-aankondiging-top-10-vakantielanden-telefoon.png"
+    ],
+    [
+     "scherm",
+     "32-top10-aankondiging-top-10-vakantielanden-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "top10",
+   "phase": "aan de beurt met klok",
+   "id": "33-top10-aan-de-beurt-met-klok",
+   "files": [
+    [
+     "telefoon",
+     "33-top10-aan-de-beurt-met-klok-telefoon.png"
+    ],
+    [
+     "scherm",
+     "33-top10-aan-de-beurt-met-klok-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "top10",
+   "phase": "te laat",
+   "id": "34-top10-te-laat",
+   "files": [
+    [
+     "telefoon",
+     "34-top10-te-laat-telefoon.png"
+    ],
+    [
+     "scherm",
+     "34-top10-te-laat-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "top10",
+   "phase": "wachten op de host",
+   "id": "35-top10-wachten-op-de-host",
+   "files": [
+    [
+     "telefoon",
+     "35-top10-wachten-op-de-host-telefoon.png"
+    ],
+    [
+     "scherm",
+     "35-top10-wachten-op-de-host-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "top10",
+   "phase": "onthulling",
+   "id": "36-top10-onthulling",
+   "files": [
+    [
+     "telefoon",
+     "36-top10-onthulling-telefoon.png"
+    ],
+    [
+     "klein",
+     "36-top10-onthulling-klein.png"
+    ],
+    [
+     "scherm",
+     "36-top10-onthulling-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "top10",
+   "phase": "ronde einde",
+   "id": "37-top10-ronde-einde",
+   "files": [
+    [
+     "telefoon",
+     "37-top10-ronde-einde-telefoon.png"
+    ],
+    [
+     "klein",
+     "37-top10-ronde-einde-klein.png"
+    ],
+    [
+     "scherm",
+     "37-top10-ronde-einde-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "tussenstand",
+   "phase": "podium na ronde 6",
+   "id": "38-tussenstand-podium-na-ronde-6",
+   "files": [
+    [
+     "telefoon",
+     "38-tussenstand-podium-na-ronde-6-telefoon.png"
+    ],
+    [
+     "klein",
+     "38-tussenstand-podium-na-ronde-6-klein.png"
+    ],
+    [
+     "scherm",
+     "38-tussenstand-podium-na-ronde-6-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "moments",
+   "phase": "aankondiging Beste momenten",
+   "id": "39-moments-aankondiging-beste-momenten",
+   "files": [
+    [
+     "telefoon",
+     "39-moments-aankondiging-beste-momenten-telefoon.png"
+    ],
+    [
+     "scherm",
+     "39-moments-aankondiging-beste-momenten-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "moments",
+   "phase": "stemmen",
+   "id": "40-moments-stemmen",
+   "files": [
+    [
+     "telefoon",
+     "40-moments-stemmen-telefoon.png"
+    ],
+    [
+     "klein",
+     "40-moments-stemmen-klein.png"
+    ],
+    [
+     "scherm",
+     "40-moments-stemmen-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "moments",
+   "phase": "stem vast",
+   "id": "41-moments-stem-vast",
+   "files": [
+    [
+     "telefoon",
+     "41-moments-stem-vast-telefoon.png"
+    ],
+    [
+     "scherm",
+     "41-moments-stem-vast-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "moments",
+   "phase": "favoriet",
+   "id": "42-moments-favoriet",
+   "files": [
+    [
+     "telefoon",
+     "42-moments-favoriet-telefoon.png"
+    ],
+    [
+     "klein",
+     "42-moments-favoriet-klein.png"
+    ],
+    [
+     "scherm",
+     "42-moments-favoriet-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "moments",
+   "phase": "stemmen per moment",
+   "id": "43-moments-stemmen-per-moment",
+   "files": [
+    [
+     "telefoon",
+     "43-moments-stemmen-per-moment-telefoon.png"
+    ],
+    [
+     "scherm",
+     "43-moments-stemmen-per-moment-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "moments",
+   "phase": "ronde einde",
+   "id": "44-moments-ronde-einde",
+   "files": [
+    [
+     "telefoon",
+     "44-moments-ronde-einde-telefoon.png"
+    ],
+    [
+     "klein",
+     "44-moments-ronde-einde-klein.png"
+    ],
+    [
+     "scherm",
+     "44-moments-ronde-einde-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "meme",
+   "phase": "aankondiging Meme ronde",
+   "id": "45-meme-aankondiging-meme-ronde",
+   "files": [
+    [
+     "telefoon",
+     "45-meme-aankondiging-meme-ronde-telefoon.png"
+    ],
+    [
+     "scherm",
+     "45-meme-aankondiging-meme-ronde-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "meme",
+   "phase": "maken",
+   "id": "46-meme-maken",
+   "files": [
+    [
+     "telefoon",
+     "46-meme-maken-telefoon.png"
+    ],
+    [
+     "klein",
+     "46-meme-maken-klein.png"
+    ],
+    [
+     "scherm",
+     "46-meme-maken-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "meme",
+   "phase": "tekst invullen",
+   "id": "47-meme-tekst-invullen",
+   "files": [
+    [
+     "telefoon",
+     "47-meme-tekst-invullen-telefoon.png"
+    ],
+    [
+     "scherm",
+     "47-meme-tekst-invullen-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "meme",
+   "phase": "ingestuurd",
+   "id": "48-meme-ingestuurd",
+   "files": [
+    [
+     "telefoon",
+     "48-meme-ingestuurd-telefoon.png"
+    ],
+    [
+     "scherm",
+     "48-meme-ingestuurd-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "meme",
+   "phase": "presentatie",
+   "id": "49-meme-presentatie",
+   "files": [
+    [
+     "telefoon",
+     "49-meme-presentatie-telefoon.png"
+    ],
+    [
+     "klein",
+     "49-meme-presentatie-klein.png"
+    ],
+    [
+     "scherm",
+     "49-meme-presentatie-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "meme",
+   "phase": "bespreken",
+   "id": "50-meme-bespreken",
+   "files": [
+    [
+     "telefoon",
+     "50-meme-bespreken-telefoon.png"
+    ],
+    [
+     "klein",
+     "50-meme-bespreken-klein.png"
+    ],
+    [
+     "scherm",
+     "50-meme-bespreken-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "meme",
+   "phase": "winnaar",
+   "id": "51-meme-winnaar",
+   "files": [
+    [
+     "telefoon",
+     "51-meme-winnaar-telefoon.png"
+    ],
+    [
+     "klein",
+     "51-meme-winnaar-klein.png"
+    ],
+    [
+     "scherm",
+     "51-meme-winnaar-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "meme",
+   "phase": "ronde einde",
+   "id": "52-meme-ronde-einde",
+   "files": [
+    [
+     "telefoon",
+     "52-meme-ronde-einde-telefoon.png"
+    ],
+    [
+     "klein",
+     "52-meme-ronde-einde-klein.png"
+    ],
+    [
+     "scherm",
+     "52-meme-ronde-einde-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "tussenstand",
+   "phase": "podium na ronde 8",
+   "id": "53-tussenstand-podium-na-ronde-8",
+   "files": [
+    [
+     "telefoon",
+     "53-tussenstand-podium-na-ronde-8-telefoon.png"
+    ],
+    [
+     "klein",
+     "53-tussenstand-podium-na-ronde-8-klein.png"
+    ],
+    [
+     "scherm",
+     "53-tussenstand-podium-na-ronde-8-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "tekenen",
+   "phase": "aankondiging Tekenronde",
+   "id": "54-tekenen-aankondiging-tekenronde",
+   "files": [
+    [
+     "telefoon",
+     "54-tekenen-aankondiging-tekenronde-telefoon.png"
+    ],
+    [
+     "scherm",
+     "54-tekenen-aankondiging-tekenronde-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "tekenen",
+   "phase": "tekenaar kiezen",
+   "id": "55-tekenen-tekenaar-kiezen",
+   "files": [
+    [
+     "telefoon",
+     "55-tekenen-tekenaar-kiezen-telefoon.png"
+    ],
+    [
+     "klein",
+     "55-tekenen-tekenaar-kiezen-klein.png"
+    ],
+    [
+     "scherm",
+     "55-tekenen-tekenaar-kiezen-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "tekenen",
+   "phase": "tekenen",
+   "id": "56-tekenen-tekenen",
+   "files": [
+    [
+     "telefoon",
+     "56-tekenen-tekenen-telefoon.png"
+    ],
+    [
+     "scherm",
+     "56-tekenen-tekenen-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "tekenen",
+   "phase": "raden",
+   "id": "57-tekenen-raden",
+   "files": [
+    [
+     "telefoon",
+     "57-tekenen-raden-telefoon.png"
+    ],
+    [
+     "scherm",
+     "57-tekenen-raden-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "tekenen",
+   "phase": "host keurt",
+   "id": "58-tekenen-host-keurt",
+   "files": [
+    [
+     "telefoon",
+     "58-tekenen-host-keurt-telefoon.png"
+    ],
+    [
+     "scherm",
+     "58-tekenen-host-keurt-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "tekenen",
+   "phase": "onthulling",
+   "id": "59-tekenen-onthulling",
+   "files": [
+    [
+     "telefoon",
+     "59-tekenen-onthulling-telefoon.png"
+    ],
+    [
+     "scherm",
+     "59-tekenen-onthulling-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "tekenen",
+   "phase": "ronde einde",
+   "id": "60-tekenen-ronde-einde",
+   "files": [
+    [
+     "telefoon",
+     "60-tekenen-ronde-einde-telefoon.png"
+    ],
+    [
+     "klein",
+     "60-tekenen-ronde-einde-klein.png"
+    ],
+    [
+     "scherm",
+     "60-tekenen-ronde-einde-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "plaat",
+   "phase": "aankondiging Raad de plaat",
+   "id": "61-plaat-aankondiging-raad-de-plaat",
+   "files": [
+    [
+     "telefoon",
+     "61-plaat-aankondiging-raad-de-plaat-telefoon.png"
+    ],
+    [
+     "scherm",
+     "61-plaat-aankondiging-raad-de-plaat-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "plaat",
+   "phase": "vraag",
+   "id": "62-plaat-vraag",
+   "files": [
+    [
+     "telefoon",
+     "62-plaat-vraag-telefoon.png"
+    ],
+    [
+     "klein",
+     "62-plaat-vraag-klein.png"
+    ],
+    [
+     "scherm",
+     "62-plaat-vraag-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "plaat",
+   "phase": "invoeren",
+   "id": "63-plaat-invoeren",
+   "files": [
+    [
+     "telefoon",
+     "63-plaat-invoeren-telefoon.png"
+    ],
+    [
+     "scherm",
+     "63-plaat-invoeren-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "plaat",
+   "phase": "bevestigd en wachten",
+   "id": "64-plaat-bevestigd-en-wachten",
+   "files": [
+    [
+     "telefoon",
+     "64-plaat-bevestigd-en-wachten-telefoon.png"
+    ],
+    [
+     "scherm",
+     "64-plaat-bevestigd-en-wachten-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "plaat",
+   "phase": "onthuld zonder namen",
+   "id": "65-plaat-onthuld-zonder-namen",
+   "files": [
+    [
+     "telefoon",
+     "65-plaat-onthuld-zonder-namen-telefoon.png"
+    ],
+    [
+     "klein",
+     "65-plaat-onthuld-zonder-namen-klein.png"
+    ],
+    [
+     "scherm",
+     "65-plaat-onthuld-zonder-namen-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "plaat",
+   "phase": "uitslag",
+   "id": "66-plaat-uitslag",
+   "files": [
+    [
+     "telefoon",
+     "66-plaat-uitslag-telefoon.png"
+    ],
+    [
+     "klein",
+     "66-plaat-uitslag-klein.png"
+    ],
+    [
+     "scherm",
+     "66-plaat-uitslag-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "plaat",
+   "phase": "ronde einde",
+   "id": "67-plaat-ronde-einde",
+   "files": [
+    [
+     "telefoon",
+     "67-plaat-ronde-einde-telefoon.png"
+    ],
+    [
+     "klein",
+     "67-plaat-ronde-einde-klein.png"
+    ],
+    [
+     "scherm",
+     "67-plaat-ronde-einde-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "tussenstand",
+   "phase": "podium na ronde 10",
+   "id": "68-tussenstand-podium-na-ronde-10",
+   "files": [
+    [
+     "telefoon",
+     "68-tussenstand-podium-na-ronde-10-telefoon.png"
+    ],
+    [
+     "klein",
+     "68-tussenstand-podium-na-ronde-10-klein.png"
+    ],
+    [
+     "scherm",
+     "68-tussenstand-podium-na-ronde-10-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "locatie",
+   "phase": "aankondiging Waar zijn we?",
+   "id": "69-locatie-aankondiging-waar-zijn-we-",
+   "files": [
+    [
+     "telefoon",
+     "69-locatie-aankondiging-waar-zijn-we--telefoon.png"
+    ],
+    [
+     "scherm",
+     "69-locatie-aankondiging-waar-zijn-we--scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "locatie",
+   "phase": "kaart",
+   "id": "70-locatie-kaart",
+   "files": [
+    [
+     "telefoon",
+     "70-locatie-kaart-telefoon.png"
+    ],
+    [
+     "klein",
+     "70-locatie-kaart-klein.png"
+    ],
+    [
+     "scherm",
+     "70-locatie-kaart-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "locatie",
+   "phase": "pin gezet",
+   "id": "71-locatie-pin-gezet",
+   "files": [
+    [
+     "telefoon",
+     "71-locatie-pin-gezet-telefoon.png"
+    ],
+    [
+     "scherm",
+     "71-locatie-pin-gezet-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "locatie",
+   "phase": "bevestigd en wachten",
+   "id": "72-locatie-bevestigd-en-wachten",
+   "files": [
+    [
+     "telefoon",
+     "72-locatie-bevestigd-en-wachten-telefoon.png"
+    ],
+    [
+     "scherm",
+     "72-locatie-bevestigd-en-wachten-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "locatie",
+   "phase": "onthulling",
+   "id": "73-locatie-onthulling",
+   "files": [
+    [
+     "telefoon",
+     "73-locatie-onthulling-telefoon.png"
+    ],
+    [
+     "klein",
+     "73-locatie-onthulling-klein.png"
+    ],
+    [
+     "scherm",
+     "73-locatie-onthulling-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "locatie",
+   "phase": "ronde einde",
+   "id": "74-locatie-ronde-einde",
+   "files": [
+    [
+     "telefoon",
+     "74-locatie-ronde-einde-telefoon.png"
+    ],
+    [
+     "klein",
+     "74-locatie-ronde-einde-klein.png"
+    ],
+    [
+     "scherm",
+     "74-locatie-ronde-einde-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "general",
+   "phase": "aankondiging Uitsmijter",
+   "id": "75-general-aankondiging-uitsmijter",
+   "files": [
+    [
+     "telefoon",
+     "75-general-aankondiging-uitsmijter-telefoon.png"
+    ],
+    [
+     "scherm",
+     "75-general-aankondiging-uitsmijter-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "general",
+   "phase": "open vraag",
+   "id": "76-general-open-vraag",
+   "files": [
+    [
+     "telefoon",
+     "76-general-open-vraag-telefoon.png"
+    ],
+    [
+     "klein",
+     "76-general-open-vraag-klein.png"
+    ],
+    [
+     "scherm",
+     "76-general-open-vraag-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "general",
+   "phase": "open onthulling",
+   "id": "77-general-open-onthulling",
+   "files": [
+    [
+     "telefoon",
+     "77-general-open-onthulling-telefoon.png"
+    ],
+    [
+     "klein",
+     "77-general-open-onthulling-klein.png"
+    ],
+    [
+     "scherm",
+     "77-general-open-onthulling-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "general",
+   "phase": "ronde einde",
+   "id": "78-general-ronde-einde",
+   "files": [
+    [
+     "telefoon",
+     "78-general-ronde-einde-telefoon.png"
+    ],
+    [
+     "klein",
+     "78-general-ronde-einde-klein.png"
+    ],
+    [
+     "scherm",
+     "78-general-ronde-einde-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "eindstand",
+   "phase": "definitief podium",
+   "id": "79-eindstand-definitief-podium",
+   "files": [
+    [
+     "telefoon",
+     "79-eindstand-definitief-podium-telefoon.png"
+    ],
+    [
+     "klein",
+     "79-eindstand-definitief-podium-klein.png"
+    ],
+    [
+     "scherm",
+     "79-eindstand-definitief-podium-scherm.png"
+    ]
+   ]
+  },
+  {
+   "mode": "eindstand",
+   "phase": "full hd",
+   "id": "80-eindstand-full-hd",
+   "files": [
+    [
+     "telefoon",
+     "80-eindstand-full-hd-telefoon.png"
+    ],
+    [
+     "scherm",
+     "80-eindstand-full-hd-scherm.png"
+    ]
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "ok": true,
+   "label": "lobby / aangeschoven met regels / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "lobby / aangeschoven met regels / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "lobby / aangeschoven met regels / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "lobby / ronderegels uitgeklapt / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "lobby / ronderegels uitgeklapt / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "lobby / ronderegels uitgeklapt / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "lettertypen Barlow en Barlow Condensed geladen: Barlow 400, Barlow 600, Barlow 700, Barlow Condensed 800"
+  },
+  {
+   "ok": true,
+   "label": "telefoon: geen wisselknop"
+  },
+  {
+   "ok": true,
+   "label": "telefoon: geen melding Verbonden"
+  },
+  {
+   "ok": true,
+   "label": "lobby / verbinding weg / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "general / aankondiging / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "general / aankondiging / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "general / aankondiging / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "general / vraag / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "general / vraag / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "general / vraag / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "general / gekozen / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "general / gekozen / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "general / bevestigd en wachten / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "general / bevestigd en wachten / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "algemene kennis: nog niet onthuld zolang er een antwoord mist"
+  },
+  {
+   "ok": true,
+   "label": "algemene kennis: laatste antwoord onthult vanzelf"
+  },
+  {
+   "ok": true,
+   "label": "general / onthulling goed en fout: geen namen bij de antwoorden "
+  },
+  {
+   "ok": true,
+   "label": "general / onthulling goed en fout / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "general / onthulling goed en fout / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "general / onthulling goed en fout / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "algemene kennis: straf \"2 slokken\" gelijk op telefoon en groot scherm"
+  },
+  {
+   "ok": true,
+   "label": "general / ronde einde / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "general / ronde einde / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "general / ronde einde / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "general: punten van An op de telefoon (+10) gelijk aan het groot scherm"
+  },
+  {
+   "ok": true,
+   "label": "funda / aankondiging Taxatie / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "funda / aankondiging Taxatie / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "funda / vraag vier prijzen / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "funda / vraag vier prijzen / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "funda / vraag vier prijzen / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "funda / bevestigd en wachten / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "funda / bevestigd en wachten / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "funda / onthulling met bolletjes: geen namen bij de antwoorden "
+  },
+  {
+   "ok": true,
+   "label": "funda / onthulling met bolletjes / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "funda / onthulling met bolletjes / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "funda / onthulling met bolletjes / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "taxatie: geen namen op het grote scherm"
+  },
+  {
+   "ok": true,
+   "label": "taxatie: geen tooltips met namen"
+  },
+  {
+   "ok": true,
+   "label": "funda / vraag eigen bedrag / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "funda / vraag eigen bedrag / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "funda / vraag eigen bedrag / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "funda / onthulling eigen bedrag: geen namen bij de antwoorden "
+  },
+  {
+   "ok": true,
+   "label": "funda / onthulling eigen bedrag / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "funda / onthulling eigen bedrag / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "funda / onthulling eigen bedrag / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "funda / ronde einde / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "funda / ronde einde / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "funda / ronde einde / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "funda: punten van An op de telefoon (+13) gelijk aan het groot scherm"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 2 / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 2 / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 2 / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 2: Fenna met 24 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 2: An met 23 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 2: Cas met 18 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 2: telefoon en groot scherm krijgen dezelfde volgorde"
+  },
+  {
+   "ok": true,
+   "label": "hitster / aankondiging Hitster: winst / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "hitster / aankondiging Hitster: winst / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "hitster / kiezen / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "hitster / kiezen / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "hitster / kiezen / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "hitster / plek gekozen / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "hitster / plek gekozen / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "hitster / kaart ligt vast / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "hitster / kaart ligt vast / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "hitster: beslissende kaart gaat direct naar het slotscherm"
+  },
+  {
+   "ok": true,
+   "label": "hitster / gewonnen / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "hitster / gewonnen / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "hitster / gewonnen / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "hitster: geen losse tussenmelding meer"
+  },
+  {
+   "ok": true,
+   "label": "quotes / aankondiging Wie zei dat? / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "quotes / aankondiging Wie zei dat? / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "quotes / vraag / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "quotes / vraag / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "quotes / vraag / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "quotes / bevestigd en wachten / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "quotes / bevestigd en wachten / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "quotes / onthulling met stemmen: geen namen bij de antwoorden "
+  },
+  {
+   "ok": true,
+   "label": "quotes / onthulling met stemmen / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "quotes / onthulling met stemmen / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "quotes / onthulling met stemmen / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "quotes: straf \"2 slokken\" gelijk op telefoon en groot scherm"
+  },
+  {
+   "ok": true,
+   "label": "quotes / ronde einde / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "quotes / ronde einde / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "quotes / ronde einde / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "quotes: punten van An op de telefoon (+10) gelijk aan het groot scherm"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 4 / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 4 / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 4 / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 4: Fenna met 35 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 4: An met 34 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 4: Hanna met 22 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 4: telefoon en groot scherm krijgen dezelfde volgorde"
+  },
+  {
+   "ok": true,
+   "label": "hitster / aankondiging Hitster: verlies / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "hitster / aankondiging Hitster: verlies / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "hitster / onthulling kaart niet verdiend: geen namen bij de antwoorden "
+  },
+  {
+   "ok": true,
+   "label": "hitster / onthulling kaart niet verdiend / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "hitster / onthulling kaart niet verdiend / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "hitster / onthulling kaart niet verdiend / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "hitster: straf \"2 slokken\" gelijk op telefoon en groot scherm"
+  },
+  {
+   "ok": true,
+   "label": "hitster: een misser die nog in te halen is, laat de ronde doorlopen"
+  },
+  {
+   "ok": true,
+   "label": "hitster / verloren / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "hitster / verloren / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "hitster / verloren / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "hitster: niet meer haalbaar eindigt in het verliesscherm"
+  },
+  {
+   "ok": true,
+   "label": "top10 / aankondiging Top 10: vakantielanden / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "top10 / aankondiging Top 10: vakantielanden / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "top10 / aan de beurt met klok / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "top10 / aan de beurt met klok / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "top 10: na 15 seconden een leven eraf, precies een keer"
+  },
+  {
+   "ok": true,
+   "label": "top10 / te laat / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "top10 / te laat / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "top10 / wachten op de host / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "top10 / wachten op de host / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "top10 / onthulling: geen namen bij de antwoorden "
+  },
+  {
+   "ok": true,
+   "label": "top10 / onthulling / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "top10 / onthulling / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "top10 / onthulling / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "top10 / ronde einde / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "top10 / ronde einde / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "top10 / ronde einde / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 6 / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 6 / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 6 / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 6: Fenna met 44 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 6: An met 34 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 6: Hanna met 22 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 6: telefoon en groot scherm krijgen dezelfde volgorde"
+  },
+  {
+   "ok": true,
+   "label": "moments / aankondiging Beste momenten / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "moments / aankondiging Beste momenten / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "moments / stemmen / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "moments / stemmen / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "moments / stemmen / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "moments / stem vast / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "moments / stem vast / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "moments / favoriet / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "moments / favoriet / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "moments / favoriet / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "moments / stemmen per moment / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "moments / stemmen per moment / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "momenten: stemmen blijven anoniem"
+  },
+  {
+   "ok": true,
+   "label": "moments / ronde einde / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "moments / ronde einde / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "moments / ronde einde / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "meme / aankondiging Meme ronde / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "meme / aankondiging Meme ronde / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "meme / maken / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "meme / maken / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "meme / maken / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "meme / tekst invullen / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "meme / tekst invullen / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "meme / ingestuurd / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "meme / ingestuurd / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "meme: alles binnen start de presentatie"
+  },
+  {
+   "ok": true,
+   "label": "meme / presentatie / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "meme / presentatie / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "meme / presentatie / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "meme / bespreken / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "meme / bespreken / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "meme / bespreken / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "meme / winnaar / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "meme / winnaar / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "meme / winnaar / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "meme / ronde einde / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "meme / ronde einde / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "meme / ronde einde / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 8 / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 8 / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 8 / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 8: Fenna met 44 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 8: An met 34 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 8: Hanna met 32 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 8: telefoon en groot scherm krijgen dezelfde volgorde"
+  },
+  {
+   "ok": true,
+   "label": "tekenen / aankondiging Tekenronde / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "tekenen / aankondiging Tekenronde / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "tekenen / tekenaar kiezen / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "tekenen / tekenaar kiezen / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "tekenen / tekenaar kiezen / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "tekenen / tekenen / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "tekenen / tekenen / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "tekenen / raden / telefoon: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "tekenen / raden / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "tekenronde: alle gokken binnen (zonder tekenaar) sluit en wacht op de host"
+  },
+  {
+   "ok": true,
+   "label": "tekenen / host keurt / telefoon: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "tekenen / host keurt / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "tekenen / onthulling: geen namen bij de antwoorden "
+  },
+  {
+   "ok": true,
+   "label": "tekenen / onthulling / telefoon: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "tekenen / onthulling / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "tekenen / ronde einde / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "tekenen / ronde einde / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "tekenen / ronde einde / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "plaat / aankondiging Raad de plaat / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "plaat / aankondiging Raad de plaat / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "plaat / vraag / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "plaat / vraag / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "plaat / vraag / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "plaat / invoeren / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "plaat / invoeren / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "plaat / bevestigd en wachten / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "plaat / bevestigd en wachten / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "raad de plaat: alles binnen sluit de inzendingen"
+  },
+  {
+   "ok": true,
+   "label": "plaat / onthuld zonder namen: geen namen bij de antwoorden "
+  },
+  {
+   "ok": true,
+   "label": "plaat / onthuld zonder namen / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "plaat / onthuld zonder namen / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "plaat / onthuld zonder namen / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "plaat / uitslag: geen namen bij de antwoorden "
+  },
+  {
+   "ok": true,
+   "label": "plaat / uitslag / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "plaat / uitslag / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "plaat / uitslag / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "raad de plaat: ballonnen overlappen elkaar en de foto niet"
+  },
+  {
+   "ok": true,
+   "label": "raad de plaat: geen namen"
+  },
+  {
+   "ok": true,
+   "label": "plaat / ronde einde / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "plaat / ronde einde / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "plaat / ronde einde / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "plaat: punten van An op de telefoon (+10) gelijk aan het groot scherm"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 10 / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 10 / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand / podium na ronde 10 / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 10: An met 44 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 10: Fenna met 44 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 10: Hanna met 42 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "tussenstand na ronde 10: telefoon en groot scherm krijgen dezelfde volgorde"
+  },
+  {
+   "ok": true,
+   "label": "locatie / aankondiging Waar zijn we? / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "locatie / aankondiging Waar zijn we? / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "locatie / kaart / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "locatie / kaart / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "locatie / kaart / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "locatie / pin gezet / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "locatie / pin gezet / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "locatie / bevestigd en wachten / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "locatie / bevestigd en wachten / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "locatie / onthulling: geen namen bij de antwoorden "
+  },
+  {
+   "ok": true,
+   "label": "locatie / onthulling / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "locatie / onthulling / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "locatie / onthulling / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "locatie / ronde einde / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "locatie / ronde einde / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "locatie / ronde einde / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "locatie: punten van An op de telefoon (+60) gelijk aan het groot scherm"
+  },
+  {
+   "ok": true,
+   "label": "general / aankondiging Uitsmijter / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "general / aankondiging Uitsmijter / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "general / open vraag / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "general / open vraag / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "general / open vraag / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "general / open onthulling: geen namen bij de antwoorden "
+  },
+  {
+   "ok": true,
+   "label": "general / open onthulling / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "general / open onthulling / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "general / open onthulling / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "open vraag: straf \"2 slokken\" gelijk op telefoon en groot scherm"
+  },
+  {
+   "ok": true,
+   "label": "general / ronde einde / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "general / ronde einde / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "general / ronde einde / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "general: punten van An op de telefoon (+10) gelijk aan het groot scherm"
+  },
+  {
+   "ok": true,
+   "label": "quiz eindigt na de laatste ronde"
+  },
+  {
+   "ok": true,
+   "label": "eindstand / definitief podium / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "eindstand / definitief podium / klein: geen horizontaal scrollen (320 van 320)"
+  },
+  {
+   "ok": true,
+   "label": "eindstand / definitief podium / groot scherm: niets buiten beeld "
+  },
+  {
+   "ok": true,
+   "label": "eindstand: Fenna met 141 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "eindstand: Emiel met 135 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "eindstand: An met 114 punten op beide schermen"
+  },
+  {
+   "ok": true,
+   "label": "eindstand: telefoon en groot scherm krijgen dezelfde volgorde"
+  },
+  {
+   "ok": true,
+   "label": "eindstand: uitdeelopdracht past bij plek 3"
+  },
+  {
+   "ok": true,
+   "label": "eindstand / full hd / telefoon: geen horizontaal scrollen (390 van 390)"
+  },
+  {
+   "ok": true,
+   "label": "eindstand / full hd / groot scherm: niets buiten beeld "
+  }
+ ],
+ "problems": [],
+ "errors": [],
+ "browser": "Chromium 141.0.7390.37"
+}
