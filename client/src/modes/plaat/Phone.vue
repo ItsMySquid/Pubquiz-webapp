@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import Bubbles from '../../components/pub/Bubbles.vue';
+import { grouped } from '../../composables/plates';
 const props = defineProps<{ state: any; question: any; locked: boolean; myAnswer?: any; onSubmit: (p: any) => void }>();
 const p = computed(() => props.question?.payload || {});
 const revealed = computed(() => props.state.phase !== 'question');
@@ -13,6 +15,7 @@ const send = () => { if (guess.value.trim()) props.onSubmit({ text: guess.value.
   <div v-if="question" class="pub-phone plate-phone">
     <h2>{{ p.text || 'Wat zie je op deze foto?' }}</h2>
     <p v-if="revealed" class="plate-solution">{{ question.answer?.text }}</p>
+    <Bubbles v-if="revealed && state.plaat?.answers" :items="grouped(state.plaat.answers)" />
     <p v-if="mine" class="plate-mine">Jouw antwoord: <strong>{{ mine }}</strong></p>
     <form class="pub-bar" @submit.prevent="send">
       <template v-if="revealed">

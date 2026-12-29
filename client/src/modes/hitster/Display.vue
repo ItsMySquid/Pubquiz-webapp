@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import Vinyl from './Vinyl.vue';
 import Outcome from './Outcome.vue';
+import Voters from '../../components/pub/Voters.vue';
 import { layoutBoard, showArtist, showTitle, yearSize } from './layout';
 
 const props = defineProps<{ question: any; revealed: boolean; timeline?: any[]; target?: number; won?: boolean; players?: any[]; answers?: number; state?: any }>();
@@ -9,9 +10,7 @@ const props = defineProps<{ question: any; revealed: boolean; timeline?: any[]; 
 const standing = computed(() => {
   const s = props.state;
   if (!s) return null;
-  if (s.hitster_won) return { kind: 'won', text: 'Doel gehaald! Jullie hebben gewonnen' };
-  if (s.hitster_lost) return { kind: 'lost', text: 'Verloren: het doel is niet meer haalbaar' };
-  if (!s.hitster_reachable || !(s.hitster_remaining <= 2 || s.hitster_needed === s.hitster_remaining)) return null;
+  if (s.hitster_won || s.hitster_lost || !s.hitster_reachable || !(s.hitster_remaining <= 2 || s.hitster_needed === s.hitster_remaining)) return null;
   const songs = s.hitster_remaining === 1 ? 'Laatste nummer' : `Nog ${s.hitster_remaining} nummers`;
   return { kind: 'tight', text: `${songs}, nog ${s.hitster_needed} ${s.hitster_needed === 1 ? 'plaat' : 'platen'} nodig` };
 });
@@ -19,6 +18,12 @@ const answer = computed(() => props.question?.answer || {});
 const cards = computed(() => (props.timeline || []).map(card => ({ ...card, key: card.q ?? `${card.title}|${card.year}` })));
 const placed = computed(() => props.revealed && cards.value.some(card => card.q === props.question?.id));
 
+// Na de onthulling: wie zijn kaart waar legde, met de nummers van de plekken.
+const picks = computed(() => {
+  const by = new Map<number, any[]>();
+  for (const r of props.state?.results || []) by.set(r.payload.position, [...(by.get(r.payload.position) || []), r]);
+  return [...by].sort((a, b) => a[0] - b[0]).map(([position, voters]) => ({ position, voters }));
+});
 const root = ref<HTMLElement>(), width = ref(1240), height = ref(560);
 const stage = computed(() => cards.value.length > 12 ? 156 : 190);
 // De melding over winst of verlies krijgt een eigen strook, zodat hij niets bedekt.
@@ -63,7 +68,7 @@ const position = (card: any, index: number) => {
 
     <p v-if="standing" :class="['hit-standing', standing.kind]" :style="{ bottom: stage + 8 + 'px' }" role="status">{{ standing.text }}</p>
 
-    <Outcome v-if="revealed && state && (state.hitster_won || state.hitster_lost)" :state="state" />
+    <Outcome v-if="revealed && state && (state.hitster_won || state.hitster_lost)" :state="state" style="--outro-wait: 1.6s" />
 
     <div class="hit-stage" :style="{ height: stage + 'px' }">
       <template v-if="!revealed">
@@ -80,6 +85,9 @@ const position = (card: any, index: number) => {
         <p class="hit-side hit-answer"><strong>{{ answer.title }}</strong><span>{{ answer.artist }}</span>
           <em v-if="placed || players?.length" :class="placed ? 'good' : 'bad'">{{ placed ? 'Op de tijdlijn' : 'Geen meerderheid, telt niet mee' }}</em></p>
       </template>
+      <ul v-if="revealed && picks.length" class="hit-picks" aria-label="Wie koos welke plek">
+        <li v-for="pick in picks" :key="pick.position"><b>{{ pick.position + 1 }}</b><Voters :voters="pick.voters" /></li>
+      </ul>
       <p class="hit-count"><strong>{{ cards.length }}<template v-if="!won"> / {{ target || 10 }}</template></strong><span>{{ won ? 'doel gehaald' : 'platen' }}</span></p>
     </div>
   </div>
@@ -113,10 +121,8 @@ const position = (card: any, index: number) => {
   .slide-canvas .hit-card { transition: none !important; }
 }
 
-.hit-standing { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: 30px; line-height: 1.3; padding: 2px 26px; border-radius: 99px; }
+.hit-board .hit-standing { position: absolute; left: 50%; transform: translateX(-50%); width: max-content; white-space: nowrap; font-family: var(--font-display); font-weight: 800; font-size: 30px; line-height: 1.3; padding: 2px 34px; border-radius: 99px; letter-spacing: .01em; }
 .hit-standing.tight { background: #f5a524; color: #22150e; }
-.hit-standing.won { background: #15803d; color: #fff; font-size: 40px; }
-.hit-standing.lost { background: #b91c1c; color: #fff; font-size: 40px; }
 .hit-stage { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; column-gap: 36px; padding: 0 130px; }
 .hit-active { grid-column: 2; height: calc(100% - 14px); }
 .hit-side { display: flex; flex-direction: column; min-width: 0; font-size: 22px; line-height: 1.3; }
@@ -132,6 +138,10 @@ const position = (card: any, index: number) => {
 .hit-answer em { margin-top: 6px; font-style: normal; font-weight: 700; font-size: 19px; padding: 2px 12px; border-radius: var(--radius); color: #fff; }
 .hit-answer em.good { background: #15803d; }
 .hit-answer em.bad { background: #b91c1c; }
+.hit-picks { position: absolute; left: 0; bottom: 0; display: flex; flex-direction: column; gap: 4px; max-width: 330px; max-height: 100%; overflow: hidden; margin: 0; padding: 0; list-style: none; }
+.hit-picks li { display: flex; align-items: center; gap: 6px; }
+.hit-picks li > b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--quiz-accent); color: var(--quiz-bg); font-size: 16px; }
+.hit-picks .voters { margin: 0; max-width: none; justify-content: flex-start; }
 .hit-count { position: absolute; right: 0; bottom: 4px; max-width: 120px; text-align: right; display: flex; flex-direction: column; align-items: flex-end; font-size: 17px; line-height: 1.2; opacity: .85; }
 .hit-count strong { font-family: var(--font-display); font-size: 30px; }
 </style>

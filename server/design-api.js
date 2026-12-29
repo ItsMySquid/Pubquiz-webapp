@@ -9,7 +9,8 @@ const validTimer = value => value === undefined || value === null || Number.isIn
 // Een leeg puntenveld in het formulier komt binnen als lege tekst en betekent: geen eigen waarde.
 const validPoints = value => value === undefined || value === null || value === '' || Number.isFinite(value) && value >= 0;
 const validPenalty = value => value === undefined || value === null || typeof value === 'object' && ['wrong', 'allCorrect', 'wrongIcon', 'allCorrectIcon'].every(key => value[key] === undefined || typeof value[key] === 'string' && value[key].length <= 200);
-const validDefaults = value => validTimer(value?.timerSeconds) && validPoints(value?.points) && validPenalty(value?.penalty);
+const validRules = value => value === undefined || value === null || typeof value === 'string' && value.length <= 2000;
+const validDefaults = value => validRules(value?.rules) && validTimer(value?.timerSeconds) && validPoints(value?.points) && validPenalty(value?.penalty);
 const safeSettings = settings => settings && typeof settings === 'object' && !Array.isArray(settings) && validDefaults(settings);
 const json = value => JSON.stringify(value || {});
 

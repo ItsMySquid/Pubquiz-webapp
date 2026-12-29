@@ -66,6 +66,7 @@ test('een vastgezet antwoord kun je niet meer wijzigen', async () => {
 
 test('funda: zelf taxeren houdt de prijs verborgen en rekent het verschil af', async () => {
   const game = await start('funda', { title: 'Huis', free: true, rooms: '4' }, { price: 350000 }, 'huis@example.test');
+  await game.join('Stil'); // houdt de vraag open: niet iedereen heeft geantwoord
   assert.equal((await game.send({ amount: 340000 })).status, 200);
   assert.equal((await game.state()).question.answer, undefined);
   await game.act('next'); await game.act('reveal');
@@ -93,6 +94,7 @@ test('top 10: dezelfde eigen gok mag niet twee keer', async () => {
 
 test('de eigen puntenstand op de telefoon verraadt niets voor de onthulling', async () => {
   const game = await start('general', { kind: 'mc', text: 'Welke?', options: ['a', 'b'] }, { choice: 1 }, 'stand@example.test');
+  await game.join('Stil'); // houdt de vraag open: niet iedereen heeft geantwoord
   await game.send({ choice: 1 });
   await game.act('next');
   assert.equal((await game.state()).me.score, 0);
@@ -115,6 +117,7 @@ const moments = { category: 'Beste verjaardag', nominees: [{ title: 'Taart op de
 
 test('momenten: stemmen is anoniem, ligt vast en de verdeling blijft tot de uitslag verborgen', async () => {
   const game = await start('moments', moments, {}, 'stem@example.test');
+  await game.join('Stil'); // houdt de vraag open: niet iedereen heeft geantwoord
   assert.equal((await game.send({ choice: 7 })).status, 400);
   assert.equal((await game.send({ choice: 1 })).status, 200);
   assert.equal((await game.send({ choice: 2 })).status, 400);
@@ -155,6 +158,7 @@ const plaat = [{ image: '/uploads/vaag.jpg', points: 15 }, { image: '/uploads/sc
 test('raad de plaat: het origineel blijft verborgen en de uitslag komt pas na publiceren', async () => {
   const game = await start('plaat', ...plaat, 'plaat@example.test');
   const second = await game.join('Tweede');
+  await game.join('Stil'); // houdt de vraag open: niet iedereen heeft geantwoord
   assert.equal((await game.send({ text: '  ' })).status, 400);
   assert.equal((await game.send({ text: 'Trekker' })).status, 200);
   assert.equal((await game.send({ text: 'Fiets' })).status, 400);

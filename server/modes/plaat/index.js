@@ -7,6 +7,9 @@ export default {
   status: 'test', timerAllowed: true,
   // Een antwoord ligt vast, de host onthult zelf (ook als de tijd om is) en publiceert daarna de uitslag.
   final: true, manualReveal: true,
+  // De antwoorden zweven zonder naam rond de foto.
+  hideNames: true,
+  verdict: ({ question, payload }) => ({ mine: payload?.text || null, right: question.answer.text }),
   explanation: 'Iedereen ziet een vervaagde foto en typt op de telefoon wat er op staat. De host keurt elk antwoord, onthult de scherpe foto en publiceert de uitslag.',
   guide: {
     fill: 'Een foto, het verwachte antwoord, hoe vaag de foto is, en eventueel punten en een timer.',
@@ -31,7 +34,15 @@ export default {
   score() {},
   // Zolang dit waar is, gaan uitslag en punten van deze foto niet naar de deelnemers.
   unpublished: context => !published(context),
-  state: context => context.question ? { plaat: { published: published(context) } } : {},
+  state(context) {
+    const { question, state, db } = context;
+    if (!question) return {};
+    const out = { published: published(context) };
+    // Na de onthulling gaan de antwoorden zonder naam mee, op alfabet; goed of fout pas na publiceren.
+    if (state.question?.answer) out.answers = db.prepare('SELECT payload, score FROM answers WHERE question_id=?').all(question.id)
+      .map(row => ({ text: JSON.parse(row.payload).text, good: out.published ? row.score > 0 : null })).sort((a, b) => a.text.localeCompare(b.text, 'nl'));
+    return { plaat: out };
+  },
   actions: {
     judge({ quiz, question, body, db }) {
       if (!question) return 'Geen foto';

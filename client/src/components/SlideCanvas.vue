@@ -6,6 +6,8 @@ import { themeStyle, safeMedia } from '../themes';
 import Countdown from './Countdown.vue';
 import Penalty from './Penalty.vue';
 import PubLobby from './PubLobby.vue';
+import RoundResult from './RoundResult.vue';
+import Podium from './Podium.vue';
 const props = withDefaults(defineProps<{ state: any; qr?: string; joinUrl?: string }>(), { qr: '', joinUrl: '' });
 const shell = ref<HTMLElement>();
 const main = ref<HTMLElement>();
@@ -16,8 +18,11 @@ let observer: ResizeObserver;
 const board = computed(() => onBoard(props.state));
 const mode = computed(() => modes[props.state?.round?.type]);
 const intro = computed(() => props.state?.phase === 'round_intro');
+const roundEnd = computed(() => props.state?.phase === 'round_end' && !board.value);
+const standings = computed(() => ['scoreboard', 'finished'].includes(props.state?.phase));
 // De aankondiging van een ronde krijgt al de achtergrond van die ronde.
-const backdrop = computed(() => (board.value || intro.value && mode.value?.board) && !props.state.theme?.backgroundImage && !props.state.theme?.backgroundColor ? modes[props.state.round.type].board : '');
+// Het podium hoort bij geen enkele ronde en krijgt de warme kroegtafel.
+const backdrop = computed(() => !props.state?.theme?.backgroundImage && !props.state?.theme?.backgroundColor ? standings.value ? '/bg-general.svg' : (board.value || (intro.value || roundEnd.value) && mode.value?.board) ? mode.value!.board! : '' : '');
 // Rechtsboven: welke vraag (of welk nummer) dit is; buiten de vragen het aantal deelnemers.
 const counter = computed(() => {
   const s = props.state;
@@ -25,7 +30,7 @@ const counter = computed(() => {
   const n = s?.players?.length || 0;
   return `${n} ${s?.team_mode === 'individueel' ? (n === 1 ? 'deelnemer' : 'deelnemers') : (n === 1 ? 'team' : 'teams')}`;
 });
-const style = computed(() => themeStyle(backdrop.value ? { backgroundColor: mode.value?.colors?.[0] || '#1a100b', panelColor: mode.value?.colors?.[1] || '#2b1b12', textColor: '#fff5e8', accentColor: 'var(--dark-accent)', accentColor2: 'var(--dark-accent2)', ...props.state.theme, backgroundImage: '' } : props.state?.theme));
+const style = computed(() => themeStyle(backdrop.value ? { backgroundColor: (!standings.value && mode.value?.colors?.[0]) || '#1a100b', panelColor: (!standings.value && mode.value?.colors?.[1]) || '#2b1b12', textColor: '#fff5e8', accentColor: 'var(--dark-accent)', accentColor2: 'var(--dark-accent2)', ...props.state.theme, backgroundImage: '' } : props.state?.theme));
 function resize() {
   if (!shell.value) return;
   const width = shell.value.clientWidth, height = shell.value.clientHeight;
@@ -70,13 +75,14 @@ watch(() => props.state, () => nextTick(resize), { deep: true });
             <p>{{ state.answer_count || 0 }} antwoorden</p>
             <component :is="modes[state.round?.type]?.display" :question="state.question" :revealed="state.phase === 'reveal'" :players="state.players || []" :timeline="state.timeline" :target="state.hitster_target" :won="state.hitster_won" :top10="state.top10" :results="state.results" :meme="state.meme" />
           </section>
-          <section v-else-if="['scoreboard', 'finished'].includes(state.phase)" class="stack">
-            <h2>{{ state.phase === 'finished' ? 'Eindstand' : 'Tussenstand' }}</h2><ol class="score-grid"><li v-for="score in state.scores" :key="score.player_id"><span>{{ score.rank }}. {{ score.name }}</span><strong>{{ score.score }}</strong></li></ol>
+          <section v-else-if="standings" class="stack podium-page">
+            <h2>{{ state.phase === 'finished' ? 'En de winnaar is…' : 'Tussenstand' }}</h2>
+            <Podium :scores="state.scores" :final="state.phase === 'finished'" />
           </section>
-          <section v-else-if="state.phase === 'round_end'"><h2>Einde ronde {{ state.round_idx + 1 }}</h2><p>Wacht op de host.</p></section>
+          <RoundResult v-else-if="roundEnd" :state="state" />
         </div>
       </main>
-      <Penalty v-if="!intro" :penalty="state.penalty" />
+      <Penalty v-if="!intro && state.phase !== 'round_end'" :penalty="state.penalty" />
       </template>
     </article>
     <p v-else>Verbinden met de sessie…</p>

@@ -6,13 +6,16 @@ export const isSlide = question => question?.payload?.kind === 'slide';
 export function openQuestion(quiz, round, question, idx) {
   const now = Date.now();
   const seconds = Number(question.payload.timerSeconds ?? round.config.timerSeconds ?? quiz.settings.timerSeconds ?? 30);
-  const timed = !isSlide(question) && modes[round.type]?.timerAllowed !== false && seconds > 0;
+  // Een beurtspel heeft een vaste tijd per beurt; de rest volgt de timer van vraag, ronde of quiz.
+  const turn = modes[round.type]?.turnSeconds;
+  const limit = turn || (modes[round.type]?.timerAllowed !== false ? seconds : 0);
+  const timed = !isSlide(question) && limit > 0;
   return {
     phase: isSlide(question) ? 'slide' : 'question',
     question_idx: idx,
     question_open: isSlide(question) ? 0 : 1,
     question_ts: now,
-    question_deadline: timed ? now + seconds * 1000 : 0,
+    question_deadline: timed ? now + limit * 1000 : 0,
   };
 }
 export function expired(quiz, now = Date.now()) {

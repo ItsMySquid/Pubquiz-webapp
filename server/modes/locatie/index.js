@@ -49,12 +49,13 @@ export default {
     for (const answer of answers) update.run(distancePoints(measure(answer.payload, question.answer), question.payload), answer.id);
   },
   // Afstanden gaan pas mee als de echte plek onthuld is.
-  state({ question, state, db }) {
+  state({ question, state, db, forPlayer }) {
     if (!question || !state.question?.answer) return {};
-    const rows = db.prepare('SELECT a.player_id, a.payload, a.score, p.name FROM answers a JOIN players p ON p.id=a.player_id WHERE a.question_id=?').all(question.id);
+    const rows = db.prepare('SELECT player_id, payload, score FROM answers WHERE question_id=?').all(question.id);
     const guesses = rows.map(row => {
       const { lat, lng } = JSON.parse(row.payload);
-      return { player_id: row.player_id, name: row.name, lat, lng, km: measure({ lat, lng }, question.answer), points: row.score ?? 0 };
+      // Zonder naam; een telefoon herkent alleen de eigen pin.
+      return { ...(row.player_id === forPlayer ? { mine: true } : null), lat, lng, km: measure({ lat, lng }, question.answer), points: row.score ?? 0 };
     }).sort((a, b) => a.km - b.km);
     return { locatie: { guesses } };
   },

@@ -89,7 +89,7 @@ onUnmounted(() => clearTimeout(timer));
 </template>
 
 <style scoped>
-.pub { position: absolute; inset: 0; overflow: hidden; color: #fff0d6; font-family: 'Segoe UI', Arial, sans-serif; background: url('/pub/achtergrond.webp') center / 100% 100% #1a1b13; }
+.pub { position: absolute; inset: 0; overflow: hidden; color: #fff0d6; font-family: var(--font-body); background: url('/pub/achtergrond.webp') center / 100% 100% #1a1b13; }
 .pub::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #100e0cd9 0%, #100e0c3a 18%, transparent 35%, transparent 73%, #140d08a6 100%); }
 .pub > * { position: absolute; margin: 0; }
 .pub-brand { top: 34px; left: 55px; max-width: 800px; display: flex; align-items: center; gap: 14px; text-shadow: 0 3px 20px #0008; }

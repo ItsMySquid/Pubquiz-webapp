@@ -37,6 +37,12 @@ export function isOver(context) {
   return (won || lost) && remaining > 0;
 }
 
+// Gewonnen of niet meer te halen: dan volgt direct het slotscherm.
+export function finishes(context) {
+  const { won, lost } = progress(context);
+  return won || lost;
+}
+
 export function state({ quiz, round, questions, question }) {
   const songs = questions.filter(isSong);
   const p = progress({ quiz, round, questions });

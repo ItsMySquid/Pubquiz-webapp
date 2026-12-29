@@ -79,6 +79,15 @@ export default {
     return hand(context);
   },
   score() {},
+  // De tekenaar raadt niet mee; zolang er getekend wordt is er niemand om op te wachten.
+  expected({ quiz, question, db }) {
+    const sketch = sketchOf(quiz, question);
+    return sketch.stage === 'guess' ? db.prepare('SELECT id FROM players WHERE quiz_id=? AND id<>?').all(quiz.id, sketch.drawer).map(p => p.id) : [];
+  },
+  verdict({ quiz, question, payload, forPlayer }) {
+    const sketch = sketchOf(quiz, question);
+    return sketch.skipped || sketch.drawer === forPlayer ? null : { mine: payload?.text || null, right: sketch.text || question.payload.text };
+  },
   reveal: publish,
   unpublished: context => !published(context),
   onOpen({ quiz, question, setQ }) { save(quiz, setQ, { q: question.id, stage: 'pick' }); },

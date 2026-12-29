@@ -1,5 +1,30 @@
 import { norm } from '../shared.js';
 
+export const TURN_SECONDS = 15;
+const clock = () => ({ question_ts: Date.now(), question_deadline: Date.now() + TURN_SECONDS * 1000 });
+// Volgende beurt; wie niet meer meedoet wordt overgeslagen.
+function pass(g, alive) {
+  for (let step = 0; step < g.order.length; step++) {
+    g.turn = (g.turn + 1) % g.order.length;
+    if (alive.has(g.order[g.turn])) break;
+  }
+  g.n += 1;
+}
+const alive = (db, quizId) => new Set(db.prepare('SELECT id FROM players WHERE quiz_id=?').all(quizId).map(p => p.id));
+
+// Te laat: een leven eraf en direct door.
+export function timeout({ quiz, db, setQ }) {
+  const g = quiz.settings.top10;
+  if (!g || g.done || g.pending) return setQ(quiz, { question_deadline: 0 });
+  const name = db.prepare('SELECT name FROM players WHERE id=?').get(g.order[g.turn])?.name;
+  if (name) {
+    g.lives = Math.max(0, g.lives - 1);
+    g.last = { guess: '', hit: null, by: name, late: true };
+  }
+  if (g.lives <= 0) { g.won = false; g.done = true; } else pass(g, alive(db, quiz.id));
+  setQ(quiz, { settings: JSON.stringify(quiz.settings), ...(g.done ? { question_open: 0, question_deadline: 0 } : clock()) });
+}
+
 // Top 10: beurtspel — volgorde = huidige ranglijst (eenmalig vastgelegd), 3 levens pp
 export function initializeQuestion({ quiz, db, getScores, getPlayers, setQ }) {
   const s = quiz.settings;
@@ -9,7 +34,7 @@ export function initializeQuestion({ quiz, db, getScores, getPlayers, setQ }) {
     s.top10_order = [...ranked, ...all.filter(id => !ranked.includes(id))];
   }
   // gedeelde teamlevens: 3 foute gokken = verloren; beurt roteert over de ranglijst
-  s.top10 = { order: s.top10_order, lives: 3, turn: 0, found: [], won: null, done: false, last: null };
+  s.top10 = { order: s.top10_order, lives: 3, turn: 0, n: 1, found: [], won: null, done: false, last: null };
   setQ(quiz, { settings: JSON.stringify(s) });
 }
 
@@ -18,6 +43,7 @@ export function answer({ quiz, player, payload, question, db, setQ }) {
   const s = quiz.settings, g = s.top10;
   if (!g || g.done) return 'Ronde afgelopen';
   if (g.order[g.turn] !== player.id) return 'Niet jouw beurt';
+  if (payload?.turn !== undefined && payload.turn !== g.n) return 'Die beurt is voorbij';
   const guess = String(payload?.guess ?? '').trim().slice(0, 2000);
   if (!guess) return 'Leeg antwoord';
   if (g.pending) return 'Host beoordeelt nog een gok';
@@ -27,7 +53,7 @@ export function answer({ quiz, player, payload, question, db, setQ }) {
   if (g.found.some(f => same(f.text))) return 'Die staat al op het bord';
   // gok gaat naar de host voor beoordeling
   g.pending = { player_id: player.id, name: player.name, guess };
-  setQ(quiz, { settings: JSON.stringify(s) });
+  setQ(quiz, { settings: JSON.stringify(s), question_deadline: 0 });
 }
 
 // Top 10: host beoordeelt een gok — goed = kies plek, fout = leven kwijt
@@ -54,21 +80,21 @@ export function judge({ quiz: q, question, body, db, setQ }) {
     g.last = { guess, hit: `#${rank}`, by: name };
     record(scheme[rank - 1] ?? 0);
     if (g.found.length >= count) { g.won = true; g.done = true; }
-    else g.turn = (g.turn + 1) % g.order.length;
+    else pass(g, alive(db, q.id));
   } else if (body.action === 'reject') {
     g.lives = Math.max(0, g.lives - 1);
     g.last = { guess, hit: null, by: name };
     record(0);
     if (g.lives <= 0) { g.won = false; g.done = true; }
-    else g.turn = (g.turn + 1) % g.order.length;
+    else pass(g, alive(db, q.id));
   } else return 'Ongeldige beoordeling';
   g.pending = null;
-  if (g.done) setQ(q, { question_open: 0 });
+  setQ(q, g.done ? { question_open: 0, question_deadline: 0 } : clock());
   setQ(q, { settings: JSON.stringify(q.settings) });
 }
 
 export function state({ quiz, state }) {
   const g = quiz.settings.top10;
   if (!g) return {};
-  return { top10: { order: g.order.map(id => ({ id, name: state.players.find(p => p.id === id)?.name || '?' })), turn_player_id: g.order[g.turn], lives: g.lives, found: g.found, won: g.won, done: g.done, last: g.last, pending: g.pending || null, found_items: g.found } };
+  return { top10: { order: g.order.map(id => ({ id, name: state.players.find(p => p.id === id)?.name || '?' })), turn_player_id: g.order[g.turn], turn_no: g.n, lives: g.lives, found: g.found, won: g.won, done: g.done, last: g.last, pending: g.pending || null, found_items: g.found } };
 }

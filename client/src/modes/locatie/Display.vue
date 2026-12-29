@@ -19,7 +19,7 @@ function draw() {
   layer.clearLayers();
   if (shown.value) for (const guess of guesses.value) {
     line(guess, truth.value).addTo(layer);
-    marker(guess, 'guess', guess.name).addTo(layer);
+    marker(guess, 'guess').addTo(layer);
   }
   marker(truth.value, 'truth', truth.value.name || '').addTo(layer);
   fit(shown.value ? [truth.value, ...guesses.value] : [truth.value]);
@@ -50,7 +50,7 @@ onUnmounted(close);
       <aside class="trip-board">
         <h2>{{ truth?.name || 'Hier waren we' }}</h2>
         <ol v-if="shown && guesses.length">
-          <li v-for="guess in guesses.slice(0, 8)" :key="guess.player_id"><span>{{ guess.name }}</span><small>{{ kmLabel(guess.km) }}</small><strong>+{{ guess.points }}</strong></li>
+          <li v-for="(guess, i) in guesses.slice(0, 8)" :key="i"><span>{{ i + 1 }}.</span><small>{{ kmLabel(guess.km) }}</small><strong>+{{ guess.points }}</strong></li>
         </ol>
         <p v-else-if="shown">Niemand heeft een pin gezet.</p>
         <p v-if="shown && guesses.length > 8">En nog {{ guesses.length - 8 }} verder weg.</p>

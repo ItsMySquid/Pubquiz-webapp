@@ -8,7 +8,8 @@ const p = computed(() => props.question?.payload || {});
 const imgs = computed(() => photos(p.value));
 const options = computed(() => priceChoices(p.value));
 const ranking = computed(() => props.question?.answer?.ranking || null);
-const picked = (i: number) => (props.state?.results || []).filter((r: any) => +r.payload?.choice === i).map((r: any) => r.name);
+// Alleen aantallen: de server stuurt hier geen namen mee.
+const picked = (i: number) => (props.state?.results || []).filter((r: any) => +r.payload?.choice === i).length;
 </script>
 
 <template>
@@ -27,12 +28,12 @@ const picked = (i: number) => (props.state?.results || []).filter((r: any) => +r
     <div v-if="options" class="price-cards">
       <div v-for="(o, i) in options" :key="i" class="price-card" :class="{ right: revealed && question.answer?.choice === i, off: revealed && question.answer?.choice !== i }">
         <b>{{ 'ABCD'[i] }}</b> {{ euro(o) }}
-        <small v-if="revealed && picked(i).length">{{ picked(i).join(', ') }}</small>
+        <span v-if="revealed && picked(i)" class="vote-dots" role="img" :aria-label="picked(i) + ' stemmen'"><i v-for="n in Math.min(picked(i), 24)" :key="n" /></span>
       </div>
     </div>
     <ol v-else-if="revealed && ranking" class="bids">
-      <li v-for="(r, i) in ranking.slice(0, 6)" :key="i"><span>{{ i + 1 }}. {{ r.name }}</span><strong>{{ euro(r.amount) }}</strong><small>{{ r.diff === 0 ? 'precies goed' : euro(r.diff) + ' ernaast' }}</small></li>
+      <li v-for="(r, i) in ranking.slice(0, 6)" :key="i"><span>{{ i + 1 }}.</span><strong>{{ euro(r.amount) }}</strong><small>{{ r.diff === 0 ? 'precies goed' : euro(r.diff) + ' ernaast' }}</small></li>
     </ol>
-    <Tally v-if="!revealed && players?.length" :answers="answers || 0" :total="players.length" />
+    <Tally v-if="!revealed && players?.length" class="corner" :answers="answers || 0" :total="players.length" />
   </div>
 </template>

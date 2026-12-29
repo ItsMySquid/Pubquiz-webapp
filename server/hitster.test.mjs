@@ -72,7 +72,7 @@ test('hitster: alleen met meerderheid komt een kaart erbij, een keer, en vooraf 
   assert.equal(state.timeline.length, 2, 'een van drie is geen meerderheid');
 });
 
-async function setup(title, { target, songs }) {
+async function setup(title, { target, songs, silent }) {
   const host = await register(title + '@example.test');
   db.prepare("UPDATE users SET role='maker' WHERE email=?").run(title + '@example.test');
   const quiz = (await call(host.cookie, '/api/admin/quizzes', 'POST', { title })).data;
@@ -81,6 +81,7 @@ async function setup(title, { target, songs }) {
   for (let i = 0; i <= songs; i++) await call(host.cookie, `/api/admin/round/${round.id}/questions`, 'POST', { payload: { starter: i === 0 }, answer: { title: 'Plaat ' + i, artist: 'Artiest', year: 1980 + i } });
   const session = (await call(host.cookie, `/api/admin/quiz/${quiz.id}/sessions`, 'POST', {})).data;
   const player = (await call(null, '/api/join', 'POST', { code: session.code, name: 'An' })).data;
+  if (silent) await call(null, '/api/join', 'POST', { code: session.code, name: 'Stil' });
   const act = action => call(host.cookie, `/api/admin/session/${session.id}/${action}`, 'POST', {});
   const view = async () => (await call(null, '/api/state/' + session.code)).data;
   const answer = position => call(null, '/api/answer', 'POST', { token: player.token, payload: { position } });
@@ -90,7 +91,7 @@ async function setup(title, { target, songs }) {
 }
 
 test('hitster: een neergelegde kaart ligt vast', async () => {
-  const game = await setup('vast', { target: 3, songs: 3 });
+  const game = await setup('vast', { target: 3, songs: 3, silent: true });
   assert.equal((await game.answer(9)).status, 400, 'die plek bestaat niet');
   assert.equal((await game.answer(1)).status, 200);
   const again = await game.answer(0);
@@ -101,13 +102,10 @@ test('hitster: een neergelegde kaart ligt vast', async () => {
 test('hitster: doel gehaald, dan is de ronde klaar', async () => {
   const game = await setup('winst', { target: 2, songs: 3 });
   await game.answer(1);
-  await game.act('reveal');
-  let state = await game.view();
+  const state = await game.view();
+  assert.equal(state.phase, 'round_end', 'meteen het slotscherm; de overige twee nummers vervallen');
   assert.equal(state.hitster_won, true);
-  await game.act('next');
-  state = await game.view();
-  assert.equal(state.phase, 'round_end', 'de overige twee nummers vervallen');
-  assert.equal(state.hitster_won, true);
+  assert.equal((await game.act('reveal')).status, 400);
 });
 
 test('hitster: niet meer haalbaar is meteen zichtbaar en beeindigt de ronde', async () => {
@@ -123,8 +121,7 @@ test('hitster: niet meer haalbaar is meteen zichtbaar en beeindigt de ronde', as
   await game.act('reveal');
   state = await game.view();
   assert.deepEqual([state.hitster_needed, state.hitster_remaining, state.hitster_lost], [2, 1, true]);
-  await game.act('next');
-  assert.equal((await game.view()).phase, 'round_end');
+  assert.equal(state.phase, 'round_end');
 });
 
 test('hitster: met shuffle komen de nummers in een andere volgorde, zonder shuffle niet', async () => {

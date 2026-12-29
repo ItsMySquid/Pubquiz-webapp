@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import Vinyl from './Vinyl.vue';
-import Outcome from './Outcome.vue';
 
 // Het telefoonscherm is een spel: de plaat, de tijdlijn en één knop.
 const props = defineProps<{ state: any; question: any; locked: boolean; myAnswer: any; timeline: any[]; onSubmit: (p: any) => void | Promise<void> }>();
 const revealed = computed(() => ['reveal', 'round_end'].includes(props.state.phase));
-const over = computed(() => props.state.hitster_won || props.state.hitster_lost);
 const answer = computed(() => props.question?.answer || {});
 const cards = computed(() => (props.timeline || []).map(card => ({ ...card, key: card.q ?? `${card.title}|${card.year}` })));
 const earned = computed(() => revealed.value && cards.value.some(card => card.q === props.question.id));
@@ -20,15 +18,11 @@ const where = (slot: number) => !cards.value.length ? 'op de tijdlijn' : slot ==
 
 const tight = computed(() => {
   const s = props.state;
-  if (s.hitster_won) return { kind: 'won', text: 'Doel gehaald!' };
-  if (s.hitster_lost) return { kind: 'lost', text: 'Verloren: niet meer haalbaar' };
-  if (!s.hitster_reachable || !(s.hitster_remaining <= 2 || s.hitster_needed === s.hitster_remaining)) return null;
+  if (s.hitster_won || s.hitster_lost || !s.hitster_reachable || !(s.hitster_remaining <= 2 || s.hitster_needed === s.hitster_remaining)) return null;
   const songs = s.hitster_remaining === 1 ? 'Laatste nummer' : `Nog ${s.hitster_remaining} nummers`;
   return { kind: 'tight', text: `${songs}, ${s.hitster_needed} ${s.hitster_needed === 1 ? 'plaat' : 'platen'} nodig` };
 });
 
-// Op de telefoon kun je het slotscherm wegtikken om de tijdlijn terug te zien.
-const dismissed = ref(false);
 const line = ref<HTMLElement>();
 function center(selector: string) {
   nextTick(() => {
@@ -55,7 +49,6 @@ onMounted(() => { if (earned.value) center('.fresh'); else if (confirmed.value !
 <template>
   <div class="hp">
     <p v-if="tight" :class="['hp-banner', tight.kind]" role="status">{{ tight.text }}</p>
-    <Outcome v-if="revealed && over && !dismissed" :state="state" quiet style="--outro-wait: 2.5s"><button type="button" class="hp-dismiss" @click="dismissed = true">Bekijk de tijdlijn</button></Outcome>
 
     <div class="hp-stage">
       <div :key="revealed ? 'open' : 'dicht'" :class="['hp-record', { flip: revealed }]">
@@ -90,8 +83,7 @@ onMounted(() => { if (earned.value) center('.fresh'); else if (confirmed.value !
     </div>
 
     <div class="hp-action">
-      <p v-if="state.phase === 'round_end'" class="hp-wait">{{ over ? 'De ronde is klaar.' : 'Alle nummers zijn geweest.' }} Wacht op de volgende ronde.</p>
-      <p v-else-if="revealed" class="hp-wait">Wacht op de volgende plaat…</p>
+      <p v-if="revealed" class="hp-wait">Wacht op de volgende plaat…</p>
       <p v-else-if="confirmed !== null" class="hp-wait" role="status">Kaart ligt vast {{ where(confirmed) }}. {{ state.answer_count }} van {{ state.players.length }} gestemd.</p>
       <p v-else-if="locked" class="hp-wait" role="status">Te laat, de ronde is gesloten.</p>
       <template v-else>
@@ -105,12 +97,9 @@ onMounted(() => { if (earned.value) center('.fresh'); else if (confirmed.value !
 <style>
 .hp { flex: 1; display: flex; flex-direction: column; gap: .8rem; min-height: 0; --cream: #fdf1da; --coal: #22150e; --orange: #fc4a17; }
 .hp p { margin: 0; }
-.hp-dismiss { z-index: 1; margin-top: 1rem; background: transparent; border-color: #ffffffaa; color: #fff; }
 .hp small, .phone-game > header small { color: inherit; }
 .hp-banner { text-align: center; font-weight: 600; font-size: .95rem; }
 .hp-banner.tight { color: #f5b547; }
-.hp-banner.won { color: #6fd694; }
-.hp-banner.lost { color: #ff8a80; }
 .hp-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; }
 .hp-record { width: min(54vw, 28dvh, 230px); }
 .hp-record > .vinyl { width: 100%; }

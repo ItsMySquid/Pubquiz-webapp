@@ -157,6 +157,7 @@ app.post('/api/answer', (req, res) => {
   if (modes[round.type]?.answer) {
     const error = modes[round.type].answer({ ...modeContext(quiz), player: p, payload });
     if (error) return res.status(400).json({ error });
+    finishIfComplete(quiz.id);
     broadcast(getQuizById(quiz.id));
     return res.json({ ok: true });
   }
@@ -167,7 +168,8 @@ app.post('/api/answer', (req, res) => {
   db.prepare(`INSERT INTO answers (quiz_id,question_id,player_id,payload) VALUES (?,?,?,?)
     ON CONFLICT(question_id,player_id) DO UPDATE SET payload=excluded.payload`)
     .run(quiz.id, question.id, p.id, JSON.stringify(payload ?? {}));
-  broadcast(quiz);
+  finishIfComplete(quiz.id);
+  broadcast(getQuizById(quiz.id));
   res.json({ ok: true });
 });
 
@@ -198,6 +200,18 @@ registerMakerApi(app);
 
 // ---------- Game flow ----------
 const hosts = new Map(); // wie elke sessie bedient, voor de muziek als de tijd vanzelf afloopt
+// Zodra iedereen die moet antwoorden dat gedaan heeft, gebeurt hetzelfde als bij een afgelopen klok.
+// Alles hier is synchroon, dus de klok en het laatste antwoord kunnen niet allebei doorschakelen.
+function finishIfComplete(id) {
+  const q = getQuizById(id);
+  if (!q || q.phase !== 'question' || !q.question_open) return;
+  const { round, question } = currentContext(q);
+  const mode = modes[round?.type];
+  if (!question || !mode || mode.turnSeconds) return;
+  const expected = mode.expected?.(modeContext(q)) ?? getPlayers(q.id).map(p => p.id);
+  const done = new Set(getAnswers(question.id).map(a => a.player_id));
+  if (expected.length && expected.every(player => done.has(player))) timeUp(q);
+}
 function revealQuestion(q) {
   const { round, question } = currentContext(q);
   // Een modus kan het onthullen zelf regelen, bijvoorbeeld pas na beoordelen.
@@ -207,13 +221,18 @@ function revealQuestion(q) {
   scoreQuestion(q, round, question);
   setQ(q, { phase: 'reveal' });
   modes[round.type]?.onReveal?.(modeContext(q));
+  // Beslist deze vraag de hele ronde, dan komt meteen het slotscherm.
+  if (modes[round.type]?.finishes?.(modeContext(getQuizById(q.id)))) setQ(q, { phase: 'round_end' });
 }
 function timeUp(q) {
   q.host_id = hosts.get(q.id);
   const mode = modes[currentContext(q).round?.type];
+  if (mode?.timeout && expired(q)) return mode.timeout(modeContext(q));
   mode?.onClose?.(modeContext(q));
-  if (mode?.manualReveal) setQ(q, { question_open: 0 });
-  else revealQuestion(q);
+  if (mode?.manualReveal) {
+    setQ(q, { question_open: 0 });
+    mode.complete?.(modeContext(getQuizById(q.id)));
+  } else revealQuestion(q);
 }
 function act(req, res, fn) {
   const quiz = getQuizById(req.params.id);
@@ -269,8 +288,7 @@ app.post('/api/admin/session/:id/next', admin, (req, res) => act(req, res, q => 
     setQ(q, openSlide(q, round, questions[first], first)); return;
   }
   if (q.phase === 'question' && q.question_open) { modes[round?.type]?.onClose?.(modeContext(q)); setQ(q, { question_open: 0 }); return; }
-  if (q.phase === 'question' && !q.question_open && modes[round?.type]?.reveal) return modes[round.type].reveal(modeContext(q));
-  if (q.phase === 'question' && !q.question_open) { scoreQuestion(q, round, question); setQ(q, { phase: 'reveal' }); modes[round?.type]?.onReveal?.(modeContext(q)); return; }
+  if (q.phase === 'question' && !q.question_open) return revealQuestion(q);
   if (q.phase === 'reveal' && modes[round?.type]?.unpublished?.({ quiz: q, question })) return modes[round.type].actions.publish(modeContext(q));
   if (q.phase === 'reveal' || q.phase === 'slide') {
     const ni = modes[round?.type]?.isOver?.(modeContext(q)) ? -1 : modes[round?.type]?.nextQuestionIndex?.(questions, q.question_idx) ?? q.question_idx + 1;
@@ -298,6 +316,7 @@ app.post('/api/admin/session/:id/extend', admin, (req, res) => act(req, res, q =
 }));
 app.post('/api/admin/session/:id/reveal', admin, (req, res) => act(req, res, q => {
   if (!currentContext(q).question) return 'Geen vraag';
+  if (q.phase === 'round_end' || q.phase === 'finished') return 'De ronde is al klaar';
   return revealQuestion(q);
 }));
 app.post('/api/admin/session/:id/scoreboard', admin, (req, res) => act(req, res, q => {
@@ -324,6 +343,7 @@ app.post('/api/admin/session/:id/mode/:action', admin, (req, res) => modeAction(
 app.post('/api/admin/session/:id/top10-judge', admin, (req, res) => modeAction(req, res, 'judge'));
 app.delete('/api/admin/session/:id/player/:pid', admin, (req, res) => {
   db.prepare('DELETE FROM players WHERE id=? AND quiz_id=?').run(req.params.pid, req.params.id);
+  finishIfComplete(req.params.id); // wie weg is, hoeft niet meer te antwoorden
   broadcast(getQuizById(req.params.id)); res.json({ ok: true });
 });
 

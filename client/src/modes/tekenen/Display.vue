@@ -17,7 +17,7 @@ const won = computed(() => !!sketch.value.winners?.length);
         <p v-if="sketch.drawer" class="sketch-by">{{ sketch.drawer.name }} tekende</p>
         <h2>{{ sketch.assignment }}</h2>
         <p v-if="state?.sketch" class="sketch-stamp" :class="won ? 'good' : 'bad'">{{ won ? 'Geraden! De host neemt een shotje.' : 'Niet geraden! Iedereen neemt een shotje.' }}</p>
-        <p v-if="won">Goed geraden door {{ sketch.winners.join(', ') }}</p>
+        <p v-if="won">{{ sketch.winners.length }} {{ sketch.winners.length === 1 ? 'had' : 'hadden' }} het goed.</p>
       </template>
       <template v-else-if="sketch.stage === 'guess'">
         <h2>Wat heeft {{ sketch.drawer?.name }} getekend?</h2>

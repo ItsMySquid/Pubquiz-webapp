@@ -9,7 +9,7 @@ export type ClientMode = { id: string; form: Component; display: Component; phon
 // Toont deze modus in deze fase zijn eigen speelveld?
 export const onBoard = (state: any) => {
   const mode = modes[state?.round?.type];
-  return !!mode?.board && !!state.question && (['question', 'reveal'].includes(state.phase) || !!mode.roundEnd && state.phase === 'round_end');
+  return !!mode?.board && !!state.question && (['question', 'reveal'].includes(state.phase) || !!mode.roundEnd && state.phase === 'round_end' && !!(state.hitster_won || state.hitster_lost));
 };
 // Hoe de app de onderdelen van een ronde noemt; standaard zijn het vragen.
 export type Noun = { one: string; many: string; this: string };

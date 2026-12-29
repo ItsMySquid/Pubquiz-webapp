@@ -6,7 +6,7 @@ const p = computed(() => props.question?.payload || {});
 const revealed = computed(() => props.state.phase !== 'question');
 const mine = computed<Point | null>(() => props.myAnswer?.payload || null);
 const truth = computed(() => revealed.value ? props.question.answer : null);
-const result = computed(() => props.state.locatie?.guesses?.find((g: any) => g.player_id === props.meId));
+const result = computed(() => props.state.locatie?.guesses?.find((g: any) => g.mine));
 // Een nog niet vastgezette pin overleeft ook een herlaadde pagina of weggevallen verbinding.
 const key = 'pin-' + props.state.code + '-' + props.question.id;
 const pick = ref<Point | null>(JSON.parse(sessionStorage.getItem(key) || 'null'));

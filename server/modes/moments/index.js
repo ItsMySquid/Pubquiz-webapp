@@ -9,6 +9,9 @@ export default {
     "fill": "Een categorie en minstens twee momenten, elk met titel, omschrijving, betrokken personen en eventueel een afbeelding.",
     "score": "Geen punten: de stemming bepaalt alleen welk moment wint."
   },
+  summary({ questions }) {
+    return questions.flatMap(q => (q.answer.winners || []).map(i => q.payload.nominees?.[i]?.title).filter(Boolean));
+  },
   rules: ['Stem anoniem op je favoriete moment.', 'Het moment met de meeste stemmen wint.'],
   validate: ({ payload: p }) => required(Array.isArray(p.nominees) && p.nominees.filter(n => n?.title?.trim()).length >= 2, 'Voeg minstens twee momenten met een titel toe.'),
   answer({ quiz, question, player, payload, db }) {

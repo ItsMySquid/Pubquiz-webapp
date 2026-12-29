@@ -1,5 +1,6 @@
 import db from './db.js';
 import { modes } from './modes/index.js';
+import { isSlide } from './timer.js';
 
 export const ROUND_TYPES = Object.keys(modes);
 
@@ -84,13 +85,41 @@ function roundPenalty(settings, config) {
   return wrong || allCorrect ? { wrong, allCorrect, wrongIcon: pick('wrongIcon', '🍻'), allCorrectIcon: pick('allCorrectIcon', '✅') } : null;
 }
 
+// Regels en straffen voor wie net is aangeschoven.
+function quizRules(settings, rounds) {
+  return {
+    rules: String(settings.rules || '').split('\n').map(line => line.trim()).filter(Boolean),
+    penalty: roundPenalty(settings, {}),
+    rounds: rounds.map(r => ({
+      title: r.title,
+      rules: r.config.rules || modes[r.type]?.rules || [],
+      penalty: r.config.penalty && !modes[r.type]?.noPenalty ? roundPenalty(settings, r.config) : null,
+      loss: r.config.lossPenalty || '',
+    })),
+  };
+}
+
+// Wie haalde hoeveel in deze ronde, en wat komt hierna.
+function roundResult(quiz, rounds, round, questions, forPlayer) {
+  const mode = modes[round.type];
+  const totals = new Map(db.prepare('SELECT a.player_id, SUM(COALESCE(a.score,0)) s FROM answers a JOIN questions x ON x.id=a.question_id WHERE x.round_id=? GROUP BY a.player_id').all(round.id).map(r => [r.player_id, r.s]));
+  const rows = getPlayers(quiz.id).map(p => ({ player_id: p.id, name: p.name, points: totals.get(p.id) || 0 })).sort((a, b) => b.points - a.points);
+  const every = quiz.settings.scoreboardEvery ?? 2;
+  const nextIndex = quiz.round_idx + 1;
+  const next = nextIndex >= rounds.length ? 'einde' : quiz.settings.showScoreboard !== false && every > 0 && nextIndex % every === 0 ? 'tussenstand' : 'ronde';
+  const result = { next, rows: mode?.anonymous ? [] : rows, summary: mode?.summary?.({ quiz, round, questions }) || [] };
+  if (!forPlayer) return result;
+  const total = getScores(quiz.id).find(s => s.player_id === forPlayer);
+  return { ...result, rows: result.rows.filter(r => r.player_id === forPlayer), me: { points: totals.get(forPlayer) || 0, rank: total?.rank || 0, total: total?.score || 0 } };
+}
+
 export function publicState(quiz, forPlayer = null) {
   const { rounds, round, questions, question } = currentContext(quiz);
   const revealed = ['reveal', 'round_end', 'finished'].includes(quiz.phase) || quiz.phase === 'scoreboard' && (!quiz.settings.scoreboardReturn || ['reveal', 'round_end'].includes(quiz.settings.scoreboardReturn));
   const sanitize = q => {
     if (!q) return null;
     const out = { id: q.id, idx: q.idx, payload: q.payload };
-    if (revealed) out.answer = q.answer;
+    if (revealed) out.answer = modes[round?.type]?.hideNames && q.answer.ranking ? { ...q.answer, ranking: q.answer.ranking.map(({ name, ...rest }) => rest) } : q.answer;
     else if (modes[round?.type]?.secret) out.payload = Object.fromEntries(Object.entries(q.payload).filter(([key]) => !modes[round.type].secret.includes(key)));
     return out;
   };
@@ -122,10 +151,15 @@ export function publicState(quiz, forPlayer = null) {
     const ans = getAnswers(question.id);
     const byPlayer = new Map(ans.map(a => [a.player_id, a]));
     const players = getPlayers(quiz.id);
+    const anonymous = modes[round?.type]?.hideNames;
     state.results = players.filter(p => byPlayer.has(p.id))
-      .map(p => { const a = byPlayer.get(p.id); return { player_id: p.id, name: p.name, payload: a.payload, score: a.score }; });
-    state.no_answer = players.filter(p => !byPlayer.has(p.id)).map(p => p.name);
+      .map(p => { const a = byPlayer.get(p.id); return { ...(anonymous ? null : { player_id: p.id, name: p.name }), payload: a.payload, score: a.score }; });
+    // Husselen, anders verraadt de volgorde alsnog van wie iets is.
+    if (anonymous) state.results.sort((a, b) => JSON.stringify(a.payload).localeCompare(JSON.stringify(b.payload)));
+    state.no_answer = anonymous ? [] : players.filter(p => !byPlayer.has(p.id)).map(p => p.name);
   }
+  if (quiz.phase === 'lobby') state.quiz_rules = quizRules(quiz.settings, rounds);
+  if (quiz.phase === 'round_end' && round) state.round_result = roundResult(quiz, rounds, round, questions, forPlayer);
   if (forPlayer) {
     const pl = db.prepare('SELECT * FROM players WHERE id=?').get(forPlayer);
     // De stand telt de lopende vraag pas mee na de onthulling, anders verraadt hij de uitslag.
@@ -136,9 +170,13 @@ export function publicState(quiz, forPlayer = null) {
     if (question) {
       const mine = db.prepare('SELECT payload, score FROM answers WHERE question_id=? AND player_id=?').get(question.id, forPlayer);
       state.my_answer = mine ? { payload: J(mine.payload, {}), score: revealed && !hidden ? mine.score : null } : null;
+      // Goed of fout, alleen bij modi met een juist antwoord en pas na de onthulling.
+      const verdict = quiz.phase === 'reveal' && !hidden && !isSlide(question) && modes[round?.type]?.verdict?.({ quiz, round, question, state, forPlayer, payload: state.my_answer?.payload });
+      if (verdict) {
+        const good = mine?.score > 0;
+        state.verdict = { good, mine: verdict.mine ?? null, right: verdict.right, penalty: good ? '' : state.penalty?.wrong || '', points: mine?.score || 0 };
+      }
     }
-    // spelers zien alleen hun eigen score tot de eindstand
-    if (quiz.phase !== 'finished') state.scores = state.scores.filter(s => s.player_id === forPlayer);
   }
   return state;
 }

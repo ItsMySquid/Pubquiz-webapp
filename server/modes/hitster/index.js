@@ -1,8 +1,10 @@
 import { required, text } from '../shared.js';
-import { initializeRound, nextQuestionIndex, isOver, state } from './flow.js';
+import { initializeRound, nextQuestionIndex, isOver, finishes, state } from './flow.js';
 
 export default {
-  id: 'hitster', name: 'Hitster', description: 'Plaats samen muziek op een tijdlijn.', status: 'test', timerAllowed: true,
+  id: 'hitster',
+
+  hideNames: true, name: 'Hitster', description: 'Plaats samen muziek op een tijdlijn.', status: 'test', timerAllowed: true,
   explanation: 'Een nummer wordt afgespeeld. Op de telefoon kiest de deelnemer waar het past in de gezamenlijke tijdlijn: eerder of later dan de nummers die er al liggen. Zit meer dan de helft goed, dan komt de kaart erbij.',
   guide: {
     "fill": "Per nummer zoek je het op in Spotify, of vul je titel, artiest en jaar zelf in. Zet er een paar als startkaart: die liggen al op de tijdlijn. Zet er minstens zoveel in als het doel (startkaarten tellen mee), anders kan de ronde niet gewonnen worden.",
@@ -10,7 +12,12 @@ export default {
     "note": "Muziek vraagt dat de host bij Spotify is ingelogd (Premium). Spotify staat gebruik in quizzen niet toe in zijn voorwaarden. Na een goed geraden plaat speelt het nummer zachter door, als het apparaat het volume laat regelen."
   },
   rules: ['Kies een plek op de gedeelde tijdlijn.', 'De kaart komt erbij als meer dan de helft goed kiest.', 'Een neergelegde kaart ligt vast.'],
-  initializeRound, nextQuestionIndex, isOver, state,
+  initializeRound, nextQuestionIndex, isOver, finishes, state,
+  verdict({ round, question, payload }) {
+    const cards = (round.config.timeline || []).filter(card => card.q !== question.id), p = payload?.position, a = question.answer;
+    const where = !cards.length ? 'Op de tijdlijn' : p === 0 ? `Vóór ${cards[0].year}` : p >= cards.length ? `Na ${cards.at(-1).year}` : `Tussen ${cards[p - 1].year} en ${cards[p].year}`;
+    return { mine: Number.isInteger(p) ? where : null, right: `${a.year}: ${a.title}, ${a.artist}` };
+  },
   onOpen: ({ question, spotify }) => spotify.playQuestion(question.answer),
   // Goed geraden: het nummer blijft als achtergrondmuziek spelen. Anders stopt het.
   onReveal({ round, question, db, spotify }) {

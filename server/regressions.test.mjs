@@ -252,9 +252,8 @@ test('acceptance 1-4 and bugs 4/7: full two-round game, slides, snapshot isolati
   state = await playerState(session);
   assert.equal(state.question.payload.text, 'Welke is goed?');
   for (let i = 0; i < players.length; i++) assert.equal((await call(null, '/api/answer', 'POST', { token: players[i].token, payload: { choice: i < 2 ? 1 : 0 } })).status, 200);
-  await action(session.id, 'next');
+  // Met het laatste antwoord volgt de onthulling vanzelf.
   assert.equal((await call(null, '/api/answer', 'POST', { token: players[0].token, payload: { choice: 0 } })).status, 400);
-  await action(session.id, 'next');
   state = await playerState(session);
   assert.equal(state.question.answer.choice, 1);
   assert.deepEqual(state.scores, []);
@@ -300,14 +299,15 @@ test('acceptance 7: server deadline survives a restart and rejects an answer two
   assert.equal((await call(null, '/api/answer', 'POST', { token: player.token, payload: { choice: 1 } })).status, 400);
 });
 
-test('timer: question and round overrides, no timer for slides/Top 10 and host adds 15 seconds', async () => {
+test('timer: question and round overrides, 15 seconds per Top 10 turn, no timer for slides and host adds 15 seconds', async () => {
   const { openQuestion } = await import('./timer.js');
   const quiz = { settings: { timerSeconds: 30 } };
   const round = { type: 'general', config: { timerSeconds: 10 } };
   assert.equal(openQuestion(quiz, round, { payload: { timerSeconds: 0 } }, 0).question_deadline, 0);
   const timed = openQuestion(quiz, round, { payload: {} }, 0);
   assert.equal(timed.question_deadline - timed.question_ts, 10000);
-  assert.equal(openQuestion(quiz, { ...round, type: 'top10' }, { payload: {} }, 0).question_deadline, 0);
+  const turn = openQuestion(quiz, { ...round, type: 'top10' }, { payload: {} }, 0);
+  assert.equal(turn.question_deadline - turn.question_ts, 15000);
   assert.equal(openQuestion(quiz, round, { payload: { kind: 'slide' } }, 0).question_deadline, 0);
   const design = await buildQuiz('Verlengen', [[mcQuestion]], { timerSeconds: 30 });
   const session = await (await call(accountA.cookie, `/api/admin/quiz/${design.id}/sessions`, 'POST', {})).json();
@@ -330,6 +330,7 @@ test('bug 9 and acceptance 8: player receives only personalized socket state, no
   const quiz = await buildQuiz('Socketprivacy', [[mcQuestion]], { showScoreboard: false });
   const session = await (await call(accountA.cookie, `/api/admin/quiz/${quiz.id}/sessions`, 'POST', {})).json();
   const player = await (await call(null, '/api/join', 'POST', { code: session.code, name: 'Privé' })).json();
+  await call(null, '/api/join', 'POST', { code: session.code, name: 'Stil' });
   const socket = io(base, { transports: ['websocket'], forceNew: true });
   try {
     await once(socket, 'connect');
@@ -342,7 +343,7 @@ test('bug 9 and acceptance 8: player receives only personalized socket state, no
     await action(session.id, 'next');
     await call(null, '/api/answer', 'POST', { token: player.token, payload: { choice: 1 } });
     await delay(150);
-    assert.equal(messages.length, 3);
+    assert.equal(messages.length, 3, 'een bericht per stap');
     for (const message of messages) {
       assert.equal(message.me.id, player.player_id);
       assert.deepEqual(message.scores, []);

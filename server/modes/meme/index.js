@@ -59,6 +59,8 @@ export default {
     if (!added.changes) return 'Je meme is al ingestuurd.';
   },
   score() {},
+  // Alles binnen of de tijd om: meteen beginnen met presenteren.
+  complete: context => show({ ...context, body: { idx: 0 } }),
   // "Volgende stap" (of de spatiebalk) loopt door de presentatie.
   reveal(context) {
     const { quiz, question, db } = context;

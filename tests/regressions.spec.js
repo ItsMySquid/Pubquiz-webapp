@@ -27,9 +27,9 @@ test('bug 1: Top 10 renders found slots while playing and all answers after reve
   expect(errors).toEqual([]);
 });
 
-test('bug 6: wissel clears the player session and navigates home', async ({ page }) => {
+test('the phone has no switch button and no standard connection text, only the rules in the lobby', async ({ page }) => {
   await page.route('**/socket.io/**', route => route.abort());
-  await page.route('**/api/state/ABCDE?token=test', route => route.fulfill({ json: { ...lobby, me: { id: 1, name: 'Team A' } } }));
+  await page.route('**/api/state/ABCDE?token=test', route => route.fulfill({ json: { ...lobby, me: { id: 1, name: 'Team A' }, quiz_rules: { rules: ['Telefoons alleen om te antwoorden.'], penalty: { wrong: '2 slokken', wrongIcon: '🍻', allCorrect: '' }, rounds: [{ title: 'Kennis', rules: ['Een antwoord per vraag.'], penalty: null, loss: '' }] } } }));
   await page.addInitScript(() => {
     const player = { token: 'test', player_id: 1, name: 'Team A', code: 'ABCDE' };
     localStorage.setItem('pq_player_ABCDE', JSON.stringify(player));
@@ -38,11 +38,17 @@ test('bug 6: wissel clears the player session and navigates home', async ({ page
   });
   await page.goto('/play/ABCDE');
   await expect(page).toHaveURL('/speel/ABCDE');
-  await page.getByRole('button', { name: 'wissel', exact: true }).click();
-  await expect(page).toHaveURL('/');
-  expect(await page.evaluate(() => sessionStorage.getItem('pq_joined'))).toBeNull();
-  expect(await page.evaluate(() => localStorage.getItem('pq_player_ABCDE'))).toBeNull();
-  expect(await page.evaluate(() => localStorage.getItem('pq_session'))).toBeNull();
+  await expect(page.getByRole('heading', { name: 'De regels van vanavond' })).toBeVisible();
+  await expect(page.getByText('Telefoons alleen om te antwoorden.')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Straffen' })).toContainText('2 slokken');
+  await expect(page.getByRole('button', { name: /wissel/i })).toHaveCount(0);
+  await expect(page.getByText(/^Verbonden$/)).toHaveCount(0);
+  // Nooit verbonden geweest is geen weggevallen verbinding; offline gaan wel.
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.context().setOffline(true);
+  await expect(page.getByRole('alert')).toContainText('Verbinding weg');
+  await page.context().setOffline(false);
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('bug 6: uitloggen ends the account session and clears the obsolete admin key', async ({ page }) => {
@@ -94,3 +100,25 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
     expect(size.height).toBeLessThanOrEqual(viewport.height);
   });
 }
+
+// iPhone: na typen en insturen bleef de pagina omhoog geschoven staan, met een wit vlak eronder.
+test('phone: after sending an answer the page is back at the top and dark all the way down', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.route('**/socket.io/**', route => route.abort());
+  const open = { ...lobby, phase: 'question', status: 'active', round_idx: 0, round_count: 1, question_idx: 0, question_count: 1, question_num: 1, question_open: true, server_time: Date.now(), question_deadline: 0,
+    round: { id: 1, type: 'general', title: 'Kennis', config: {} }, question: { id: 7, idx: 0, payload: { kind: 'open', text: 'Hoofdstad van Australië?' } }, me: { id: 1, name: 'Team A', score: 0 } };
+  await page.route('**/api/state/ABCDE?token=test', route => route.fulfill({ json: open }));
+  await page.route('**/api/answer', route => route.fulfill({ json: { ok: true } }));
+  await page.addInitScript(() => localStorage.setItem('pq_player_ABCDE', JSON.stringify({ token: 'test', player_id: 1, name: 'Team A', code: 'ABCDE' })));
+  await page.goto('/speel/ABCDE');
+  const field = page.getByLabel('Jouw antwoord', { exact: true });
+  await field.fill('Canberra');
+  // Alles achter het telefoonscherm heeft dezelfde kleur als het scherm zelf.
+  const colors = await page.evaluate(() => [document.documentElement, document.body, document.querySelector('.phone-root')].map(el => getComputedStyle(el).backgroundColor));
+  expect(colors[0]).toBe(colors[2]);
+  expect(colors[2]).not.toBe('rgb(255, 255, 255)');
+  // Zoals Safari met een open toetsenbord: de pagina staat omhoog geschoven.
+  await page.evaluate(() => { document.body.style.paddingBottom = '320px'; window.scrollTo(0, 300); });
+  await field.press('Enter');
+  await expect.poll(() => page.evaluate(() => [window.scrollY, document.activeElement?.tagName])).toEqual([0, 'BODY']);
+});

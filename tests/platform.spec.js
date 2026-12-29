@@ -128,19 +128,23 @@ test('platform: create account and quiz in builder, play two rounds with screen 
   await phones[2].getByRole('button', { name: 'A. Nee', exact: true }).click();
   // Kiezen kan nog veranderen; pas de knop eronder legt het antwoord vast.
   for (const phone of phones) await phone.getByRole('button', { name: 'Zet mijn antwoord vast', exact: true }).click();
-  await expect(phones[0].getByRole('status')).toContainText('Antwoord ontvangen');
+  // Iedereen heeft geantwoord: de onthulling volgt vanzelf, zonder klik van de host.
+  await expect(phones[0].getByRole('heading', { name: 'Goed!', exact: true })).toBeVisible();
+  await expect(phones[1].getByRole('heading', { name: 'Fout', exact: true })).toBeVisible();
+  await expect(phones[1].locator('.verdict-penalty')).toContainText('3 slokken');
   await phones[0].reload();
   await screen.reload();
   await host.reload();
-  await expect(phones[0].getByRole('button', { name: 'B. Ja', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(phones[0].getByRole('heading', { name: 'Goed!', exact: true })).toBeVisible();
   await expect(screen.getByRole('heading', { name: 'Welke optie is goed?', exact: true })).toBeVisible();
-  await host.getByRole('button', { name: 'Antwoorden sluiten', exact: true }).click();
-  await host.getByRole('button', { name: 'Antwoord onthullen', exact: true }).click();
   await expect(screen.locator('.table-answer.right')).toContainText('Ja');
+  // Alleen bolletjes bij de antwoorden, geen namen.
+  await expect(screen.locator('.table-answer.right .voters i')).toHaveCount(1);
+  await expect(screen.locator('.table-answer').filter({ hasText: /Team [ABC]/ })).toHaveCount(0);
   await host.getByRole('button', { name: 'Volgende stap', exact: true }).click();
   await expect(phones[0].getByRole('heading', { name: 'Pauze', exact: true })).toBeVisible();
   await host.getByRole('button', { name: 'Volgende stap', exact: true }).click();
-  await expect(phones[0].getByRole('heading', { name: 'Einde ronde', exact: true })).toBeVisible();
+  await expect(phones[0].getByRole('heading', { name: /zit erop$/ })).toBeVisible();
   await host.getByRole('button', { name: 'Volgende stap', exact: true }).click();
   await host.getByRole('button', { name: 'Eerste dia tonen', exact: true }).click();
   await expect(phones[0].getByRole('heading', { name: 'Zeg ja', exact: true })).toBeVisible();
@@ -148,15 +152,15 @@ test('platform: create account and quiz in builder, play two rounds with screen 
     await phones[i].getByLabel('Jouw antwoord', { exact: true }).fill(i === 0 ? 'ja' : 'nee');
     await phones[i].getByRole('button', { name: 'Antwoord versturen', exact: true }).click();
   }
-  await host.getByRole('button', { name: 'Antwoorden sluiten', exact: true }).click();
-  await host.getByRole('button', { name: 'Antwoord onthullen', exact: true }).click();
+  await expect(phones[0].getByRole('heading', { name: 'Goed!', exact: true })).toBeVisible();
   await host.getByRole('button', { name: 'Volgende stap', exact: true }).click();
-  await expect(phones[0].getByRole('heading', { name: 'Einde ronde', exact: true })).toBeVisible();
+  await expect(phones[0].getByRole('heading', { name: /zit erop$/ })).toBeVisible();
   await host.getByRole('button', { name: 'Volgende stap', exact: true }).click();
-  await expect(phones[0].getByRole('heading', { name: 'Eindstand', exact: true })).toBeVisible();
-  await expect(phones[0].getByText('1. Team A: 20 punten', { exact: true })).toBeVisible();
-  await expect(phones[1].getByText('2. Team B: 0 punten', { exact: true })).toBeVisible();
-  await expect(phones[2].getByText('2. Team C: 0 punten', { exact: true })).toBeVisible();
+  await expect(phones[0].getByRole('heading', { name: 'Einde van de quiz', exact: true })).toBeVisible();
+  await expect(phones[0].getByText('Jij mag 3 shotjes uitdelen!', { exact: true })).toBeVisible();
+  await expect(phones[1].getByText('Jij mag 2 shotjes uitdelen!', { exact: true })).toBeVisible();
+  for (const phone of phones) await expect(phone.getByRole('list', { name: 'Podium' })).toContainText('Team A');
+  await expect(screen.getByRole('list', { name: 'Podium' })).toContainText('mag 3 shotjes uitdelen');
   for (const phone of phones) expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await phones[0].setViewportSize({ width: 360, height: 780 });
   expect(await phones[0].evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

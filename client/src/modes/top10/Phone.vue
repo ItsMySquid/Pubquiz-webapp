@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue';
+import { secondsLeft } from '../../composables/secondsLeft';
 const props = defineProps<{ question: any; locked: boolean; top10?: any; meId?: number; myAnswer?: any; state?: any; onSubmit: (p: any) => void }>();
 const guess = ref('');
-watch(() => props.question?.id, () => guess.value = '');
+const seconds = secondsLeft(() => props.state);
+// Elke beurt begint met een leeg veld.
+watch(() => [props.question?.id, props.top10?.turn_no], () => guess.value = '');
 const p = computed(() => props.question?.payload || {});
 const g = computed(() => props.top10 || {});
 const revealed = computed(() => props.state?.phase === 'reveal');
@@ -17,7 +20,7 @@ const tried = computed(() => !!guess.value.trim() && mine.value.some(x => norm(x
 const onBoard = computed(() => !!guess.value.trim() && !!hit(guess.value));
 function send() {
   if (!guess.value.trim() || tried.value || onBoard.value) return;
-  props.onSubmit({ guess: guess.value.trim() });
+  props.onSubmit({ guess: guess.value.trim(), turn: g.value.turn_no });
   guess.value = '';
 }
 </script>
@@ -35,16 +38,17 @@ function send() {
     </ul>
 
     <p v-if="g.pending && !waiting && !g.done" class="pub-wait"><strong>{{ g.pending.name }}</strong> gokte “{{ g.pending.guess }}”. De host kijkt.</p>
-    <p v-else-if="g.last && !g.done && !revealed" class="pub-wait">{{ g.last.by }}: “{{ g.last.guess }}”, {{ g.last.hit ? 'raak' : 'mis' }}.</p>
+    <p v-else-if="g.last && !g.done && !revealed" class="pub-wait">{{ g.last.late ? g.last.by + ' was te laat.' : g.last.by + ': “' + g.last.guess + '”, ' + (g.last.hit ? 'raak' : 'mis') + '.' }}</p>
 
     <div class="pub-bar">
       <p v-if="revealed || g.done" class="pub-result" :class="g.won ? 'good' : g.done ? 'bad' : ''" role="status">{{ g.won ? 'De hele lijst is geraden!' : g.done ? 'De levens zijn op.' : 'De lijst staat op het grote scherm.' }}</p>
       <form v-else-if="myTurn && !g.pending" class="stack" @submit.prevent="send">
-        <label class="pub-field">Jij bent aan de beurt<input v-model="guess" maxlength="2000" autocomplete="off" placeholder="Jouw antwoord" /></label>
+        <p class="t10-mytime">Jij bent aan de beurt <b v-if="seconds !== null" role="timer">{{ seconds }}</b></p>
+        <label class="pub-field"><span class="sr-only">Jouw antwoord</span><input v-model="guess" maxlength="2000" autocomplete="off" placeholder="Jouw antwoord" /></label>
         <p v-if="tried || onBoard" class="pub-wait" role="alert">{{ tried ? 'Die heb je al geprobeerd.' : 'Die staat al op het bord.' }}</p>
         <button type="submit" class="pub-action" :disabled="!guess.trim() || tried || onBoard">Zet mijn gok in</button>
       </form>
-      <p v-else-if="!g.pending" class="pub-wait" role="status">{{ locked ? 'De ronde is gesloten.' : turnName + ' is aan de beurt.' }}</p>
+      <p v-else-if="!g.pending" class="pub-wait" role="status">{{ locked ? 'De ronde is gesloten.' : turnName + ' is aan de beurt' + (seconds !== null ? ', nog ' + seconds + ' s.' : '.') }}</p>
     </div>
   </div>
 </template>

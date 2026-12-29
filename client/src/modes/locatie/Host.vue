@@ -27,6 +27,6 @@ const more = computed(() => (props.host.state.question_num || 0) < (props.host.s
       <Button :primary="phase === 'reveal'" :disabled="busy || phase !== 'reveal'" @click="act('next')">{{ more ? '4. Volgende locatie starten' : '4. Ronde afronden' }}</Button>
     </div>
     <p v-if="phase === 'question'" role="status">{{ host.answers.length }} van {{ host.players.length }} pins binnen.</p>
-    <ol v-if="phase === 'reveal'"><li v-for="guess in guesses" :key="guess.player_id">{{ guess.name }}: {{ kmLabel(guess.km) }}, {{ guess.points }} punten</li></ol>
+    <ol v-if="phase === 'reveal'"><li v-for="(guess, i) in guesses" :key="i">{{ kmLabel(guess.km) }}, {{ guess.points }} punten</li></ol>
   </Card>
 </template>

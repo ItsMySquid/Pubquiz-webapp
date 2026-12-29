@@ -94,17 +94,12 @@ test('spotify: na een goed geraden plaat speelt het nummer zachter door, anders 
   await act('start');
   await act('next');
   await call(null, '/api/answer', 'POST', { token: player.token, payload: { position: 1 } });
-  await act('next'); // antwoorden sluiten: de muziek loopt door
-  await settle();
-  assert.deepEqual(since(), ['play']);
-  await act('next'); // onthullen: goed geraden
-  await settle();
+  await settle(); // het laatste antwoord onthult meteen: goed geraden
   assert.deepEqual(since(), ['play', 'volume 28']);
   await act('next'); // volgend nummer: eerst weer op volle sterkte
   await settle();
   assert.deepEqual(since(), ['play', 'volume 28', 'volume 80', 'play']);
   await call(null, '/api/answer', 'POST', { token: player.token, payload: { position: 0 } });
-  await act('reveal');
   await settle();
   assert.deepEqual(since(), ['play', 'volume 28', 'volume 80', 'play', 'pause']);
 });

@@ -168,6 +168,7 @@ async function confirmDelete() { if (deleting.value) await remove(deleting.value
           <label>Punten per goed antwoord<input type="number" min="0" :value="quiz.settings.points" placeholder="10" @input="setDefault('points', $event)" /></label>
           <small>Geldt voor vragen zonder eigen punten.</small>
           <PenaltyFields :penalty="quiz.settings.penalty" prefix="Straf" @set="setDefaultPenalty" />
+          <label>Pubquizregels voor in de lobby (een regel per zin)<textarea v-model="quiz.settings.rules" rows="4" maxlength="2000" placeholder="Telefoons alleen om te antwoorden.&#10;Wie te laat is, krijgt geen punten." /></label>
         </Card>
         <Collaborators :quiz-id="quiz.id" :is-owner="quiz.isOwner" />
       </fieldset>
