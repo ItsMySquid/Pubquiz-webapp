@@ -175,3 +175,15 @@ test('hitster: beslist de kaart de ronde, dan volgt direct het slotscherm', asyn
   assert.equal(state.timeline.length, 2);
   assert.equal(state.round_result.rows[0].points, 1);
 });
+
+test('een ronde met spelregels (een lijst) is gewoon op te slaan', async () => {
+  const quiz = (await call(host.cookie, '/api/admin/quizzes', 'POST', { title: 'Regels' })).data;
+  const config = { rules: ['Een antwoord per vraag.', 'Niet googelen.'], timerSeconds: 30 };
+  const round = await call(host.cookie, `/api/admin/quiz/${quiz.id}/rounds`, 'POST', { type: 'general', config });
+  assert.equal(round.status, 200, JSON.stringify(round.data));
+  const saved = await call(host.cookie, `/api/admin/round/${round.data.id}`, 'PUT', { title: 'Nieuwe titel', config });
+  assert.equal(saved.status, 200, JSON.stringify(saved.data));
+  // De algemene regels van de quiz blijven een stuk tekst.
+  assert.equal((await call(host.cookie, `/api/admin/quiz/${quiz.id}`, 'PUT', { settings: { rules: 'Een\nTwee' } })).status, 200);
+  assert.equal((await call(host.cookie, `/api/admin/quiz/${quiz.id}`, 'PUT', { settings: { rules: ['geen tekst'] } })).status, 400);
+});
