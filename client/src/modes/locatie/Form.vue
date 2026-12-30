@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
 import { api } from '../../api';
+import DropZone from '../../components/DropZone.vue';
 import { safeMedia } from '../../themes';
 import { areas, createMap, marker, type Point } from './map';
 const props = defineProps<{ modelValue: any }>();
@@ -33,13 +34,16 @@ onMounted(() => {
   watcher.observe(box.value!);
 });
 onUnmounted(() => { watcher?.disconnect(); map?.remove(); map = undefined; });
-async function upload(event: Event) {
+async function pick(event: Event) {
   const input = event.target as HTMLInputElement, file = input.files?.[0];
-  if (!file) return;
+  if (file) await upload(file);
+  input.value = '';
+}
+async function upload(file: File) {
   busy.value = true; error.value = '';
   try { p.value.media = { type: 'photo', url: (await api.admin.upload(file)).url }; }
   catch (err: any) { error.value = err.message; }
-  finally { busy.value = false; input.value = ''; }
+  finally { busy.value = false; }
 }
 function number(target: any, key: string, event: Event) {
   const value = (event.target as HTMLInputElement).value;
@@ -49,11 +53,13 @@ function number(target: any, key: string, event: Event) {
 
 <template>
   <div class="stack">
-    <label class="photo-drop">
-      <img v-if="safeMedia(p.media.url)" :src="p.media.url" alt="Locatiefoto" />
-      <span v-else>Locatiefoto uploaden</span>
-      <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Locatiefoto kiezen" :disabled="busy" @change="upload" />
-    </label>
+    <DropZone accept="image/jpeg,image/png,image/webp" :disabled="busy" @files="upload($event[0])">
+      <label class="photo-drop">
+        <img v-if="safeMedia(p.media.url)" :src="p.media.url" alt="Locatiefoto" />
+        <span v-else>Locatiefoto uploaden, of sleep hem hierheen</span>
+        <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Locatiefoto kiezen" :disabled="busy" @change="pick" />
+      </label>
+    </DropZone>
     <p v-if="busy" role="status">Uploaden…</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <label>Zoekgebied<select v-model="p.area"><option v-for="(area, key) in areas" :key="key" :value="key">{{ area.name }}</option></select></label>

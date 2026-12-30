@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue';
 import { api } from '../../api';
+import DropZone from '../../components/DropZone.vue';
 import { safeMedia } from '../../themes';
 import { blurred } from './blur';
 const props = defineProps<{ modelValue: any }>();
@@ -28,9 +29,12 @@ async function save() {
   } catch (err: any) { error.value = err.message || 'Vervagen is niet gelukt'; }
   finally { busy.value = ''; }
 }
-async function upload(event: Event) {
+async function pick(event: Event) {
   const input = event.target as HTMLInputElement, file = input.files?.[0];
-  if (!file) return;
+  if (file) await upload(file);
+  input.value = '';
+}
+async function upload(file: File) {
   busy.value = 'Uploaden…'; error.value = '';
   try {
     const { url } = await api.admin.upload(file);
@@ -39,18 +43,19 @@ async function upload(event: Event) {
     await show();
     await save();
   } catch (err: any) { error.value = err.message; busy.value = ''; }
-  finally { input.value = ''; }
 }
 onMounted(() => show().catch(() => { error.value = 'De foto kan niet worden geladen.'; }));
 </script>
 
 <template>
   <div class="stack">
-    <label class="photo-drop">
-      <img v-if="safeMedia(a.image)" :src="a.image" alt="Originele foto" />
-      <span v-else>Foto uploaden</span>
-      <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Foto kiezen" :disabled="!!busy" @change="upload" />
-    </label>
+    <DropZone accept="image/jpeg,image/png,image/webp" :disabled="!!busy" @files="upload($event[0])">
+      <label class="photo-drop">
+        <img v-if="safeMedia(a.image)" :src="a.image" alt="Originele foto" />
+        <span v-else>Foto uploaden, of sleep hem hierheen</span>
+        <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Foto kiezen" :disabled="!!busy" @change="pick" />
+      </label>
+    </DropZone>
     <p v-if="busy" role="status">{{ busy }}</p>
     <p v-if="error" role="alert">{{ error }}</p>
     <template v-if="a.image">

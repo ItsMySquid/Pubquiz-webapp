@@ -40,6 +40,10 @@ input:not([type=checkbox]):not([type=radio]), textarea, select { display: block;
 /* Velden met een vaste breedte: zonder dit wint de regel hierboven en persen ze het veld ernaast weg. */
 #app input.w-20, #app input.w-24, #app input.w-28 { width: 7rem; flex: none; }
 #app input.w-40, .top10-alias { width: 12rem; flex: none; }
+/* Slepen: het veld licht op zodra je er met een bestand boven hangt. */
+.dropzone { border-radius: var(--radius); outline: 2px dashed transparent; outline-offset: 4px; }
+.dropzone.over { outline-color: var(--quiz-accent); }
+.drop-hint { font-size: .9rem; opacity: .75; }
 input[type=checkbox], input[type=radio] { width: 1.2rem; height: 1.2rem; accent-color: var(--quiz-accent); }
 input[type=color] { min-height: 2.75rem; }
 label { display: flex; flex-direction: column; gap: .35rem; font-weight: 550; }

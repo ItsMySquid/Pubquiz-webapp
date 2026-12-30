@@ -172,3 +172,40 @@ for (const type of ['general', 'funda', 'hitster', 'quotes', 'moments', 'top10',
     expect(errors).toEqual([]);
   });
 }
+
+// Media kun je vanuit een map op het veld slepen, zonder de verkenner te openen.
+for (const [type, field] of [['meme', 'image'], ['plaat', null], ['locatie', null], ['moments', null]]) {
+  test(`builder: a photo can be dragged onto the ${type} upload field`, async ({ page }) => {
+    let uploads = 0;
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    await page.route(/openstreetmap/, route => route.abort());
+    await page.route('**/uploads/**', route => route.fulfill({ contentType: 'image/png', body: png }));
+    const design = { id: 1, title: 'Slepen', settings: {}, theme: {}, is_owner: true, collaborators: [], rounds: [{ id: 2, idx: 0, type, title: 'Ronde', config: {}, questions: [{ id: 3, idx: 0, payload: {}, answer: {} }] }] };
+    await page.route('**/api/**', route => {
+      const url = new URL(route.request().url()).pathname;
+      if (url === '/api/upload') { uploads++; return route.fulfill({ json: { url: '/uploads/gesleept.png' } }); }
+      const json = url === '/api/account' ? { user: { id: 1, name: 'A', role: 'maker' } } : url === '/api/modes' ? [{ id: type, name: type, status: 'actief', available: true }] : url === '/api/config' ? { name: 'Pubquiz' } : url === '/api/admin/quiz/1' ? design : url.startsWith('/api/admin') ? [] : {};
+      return route.fulfill({ json });
+    });
+    await page.goto('/quiz/1');
+    await page.getByRole('button', { name: /beheren/ }).first().click();
+    const zone = page.locator('.dropzone:visible').first();
+    await expect(zone).toBeVisible();
+    const drag = (locator, name, mime) => locator.evaluate((element, file) => {
+      const data = new DataTransfer();
+      data.items.add(new File([Uint8Array.from(atob(file.base64), c => c.charCodeAt(0))], file.name, { type: file.mime }));
+      const event = new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data });
+      element.dispatchEvent(event);
+      return event.defaultPrevented;
+    }, { name, mime, base64: png.toString('base64') });
+    await drag(zone, 'notitie.txt', 'text/plain');
+    await expect(zone.getByRole('alert')).toContainText('niet worden gebruikt');
+    expect(uploads).toBe(0);
+    await drag(zone, 'foto.png', 'image/png');
+    await expect(zone.locator('img[src="/uploads/gesleept.png"]').first()).toBeVisible();
+    expect(uploads).toBeGreaterThan(0);
+    // Naast het veld loslaten mag de bouwer niet vervangen door de foto.
+    expect(await drag(page.locator('h1').first(), 'foto.png', 'image/png')).toBe(true);
+    if (field) await expect(zone.getByLabel('Media-URL')).toHaveValue('/uploads/gesleept.png');
+  });
+}
