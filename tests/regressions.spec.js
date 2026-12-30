@@ -143,3 +143,32 @@ test('builder: every Top 10 place has a wide answer field next to the aliases', 
     expect(wide.width).toBeGreaterThan(alias.width);
   }
 });
+
+// Een nieuwe, nog lege vraag liet de bouwer vastlopen (quotes).
+for (const type of ['general', 'funda', 'hitster', 'quotes', 'moments', 'top10', 'meme', 'tekenen', 'plaat', 'locatie']) {
+  test(`builder: an empty ${type} question opens without errors and can be filled in`, async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => message.type() === 'error' && /TypeError|ReferenceError/.test(message.text()) && errors.push(message.text()));
+    await page.route(/openstreetmap/, route => route.abort());
+    const design = { id: 1, title: 'Leeg', settings: {}, theme: {}, is_owner: true, collaborators: [], rounds: [{ id: 2, idx: 0, type, title: 'Ronde', config: {}, questions: [{ id: 3, idx: 0, payload: {}, answer: {} }] }] };
+    await page.route('**/api/**', route => {
+      const url = new URL(route.request().url()).pathname;
+      const json = url === '/api/account' ? { user: { id: 1, name: 'A', role: 'maker' } } : url === '/api/modes' ? [{ id: type, name: type, status: 'actief', available: true }] : url === '/api/config' ? { name: 'Pubquiz' } : url === '/api/admin/quiz/1' ? design : url.startsWith('/api/admin') ? [] : {};
+      return route.fulfill({ json });
+    });
+    await page.goto('/quiz/1');
+    await page.getByRole("button", { name: /beheren/ }).first().click();
+    await page.waitForLoadState('networkidle');
+    const fields = page.locator('main textarea:visible, main input:visible:not([type=file]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=number])');
+    await expect(fields.first()).toBeVisible();
+    await fields.first().pressSequentially('abc');
+    await expect(fields.first()).toHaveValue(/abc/);
+    if (type === 'quotes') {
+      await page.getByPlaceholder('Naam B').pressSequentially('Joris');
+      await page.getByRole('button', { name: 'B', exact: true }).click();
+      await expect(page.getByText('Juiste afzender: Joris')).toBeVisible();
+    }
+    expect(errors).toEqual([]);
+  });
+}

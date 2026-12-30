@@ -146,7 +146,7 @@ const aliasesStr = (arr?: string[]) => (arr || []).join(', ');
         </button>
         <input v-model="(p.options ||= ['', '', '', ''])[i - 1]" :list="'people-' + (modelValue.payload._qid || 'q')"
           :placeholder="'Naam ' + 'ABCD'[i - 1]"
-          :class="['flex-1 px-3 py-2 rounded-lg border bg-panel2', a.sender === p.options[i - 1] && p.options[i - 1] ? 'border-green-500/60' : 'border-white/10']" />
+          :class="['flex-1 px-3 py-2 rounded-lg border bg-panel2', a.sender && a.sender === p.options?.[i - 1] ? 'border-green-500/60' : 'border-white/10']" />
       </div>
       <p class="text-xs" :class="a.sender ? 'text-green-400' : 'text-pink'">
         {{ a.sender ? '✓ Juiste afzender: ' + a.sender : '⚠ Klik op de letter van de juiste afzender' }}
