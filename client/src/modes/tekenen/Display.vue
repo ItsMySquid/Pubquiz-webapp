@@ -24,7 +24,7 @@ const won = computed(() => !!sketch.value.winners?.length);
         <p>{{ answers || 0 }} van {{ guessers }} gokken binnen<template v-if="!state?.question_open">. Gesloten, de host kijkt na.</template></p>
       </template>
       <template v-else-if="sketch.stage === 'draw'"><h2>{{ sketch.drawer?.name }} is aan het tekenen</h2><p>Niet meekijken.</p></template>
-      <template v-else><h2>Wie gaat er tekenen?</h2></template>
+      <template v-else><h2>{{ sketch.drawer ? sketch.drawer.name + ' gaat tekenen' : 'Wie gaat er tekenen?' }}</h2></template>
     </div>
   </div>
 </template>

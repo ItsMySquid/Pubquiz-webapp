@@ -8,9 +8,9 @@ const sketch = computed(() => props.host.state.sketch || { stage: 'pick' });
 const active = computed(() => ['question', 'reveal'].includes(props.host.phase) && !!props.host.question);
 const playing = computed(() => props.host.phase === 'question');
 const open = computed(() => playing.value && !!props.host.state.question_open);
-const drawer = ref<number | ''>(''), assignment = ref('');
+const assignment = ref('');
 // Bij elke nieuwe tekening staat de opdracht van de vraag klaar.
-watch(() => props.host.question?.id, () => { assignment.value = props.host.question?.payload?.text || ''; drawer.value = ''; }, { immediate: true });
+watch(() => props.host.question?.id, () => { assignment.value = props.host.question?.payload?.text || ''; }, { immediate: true });
 const accepted = computed(() => [sketch.value.assignment || assignment.value, props.host.question?.payload?.text === sketch.value.assignment ? props.host.question?.answer?.aliases || [] : []].flat());
 const task = computed(() => sketch.value.stage === 'pick' ? '' : props.host.state.sketch?.assignment || assignment.value);
 const todo = computed(() => props.host.answers.filter((a: any) => a.score === null).length);
@@ -21,11 +21,12 @@ const status = (score: number | null) => score === null ? 'Nog beoordelen' : sco
   <Card v-if="active" class="stack sketch-host" aria-label="Tekenronde">
     <h2>Tekenronde</h2>
     <template v-if="playing && sketch.stage !== 'guess'">
-      <label>Tekenaar<select v-model="drawer"><option value="" disabled>{{ sketch.drawer ? 'Nu: ' + sketch.drawer.name : 'Kies een deelnemer' }}</option><option v-for="player in host.players" :key="player.id" :value="player.id">{{ player.name }}</option></select></label>
+      <p role="status">{{ sketch.drawer ? 'Geloot om te tekenen:' : 'Er is nog niemand om te loten.' }} <strong>{{ sketch.drawer?.name }}</strong></p>
       <label>Kies een opdracht<select :value="assignment" @change="assignment = ($event.target as HTMLSelectElement).value"><option v-for="prompt in host.extra?.prompts || []" :key="prompt" :value="prompt">{{ prompt }}</option></select></label>
       <label>Of typ een eigen opdracht<input v-model="assignment" maxlength="100" /></label>
       <div class="row">
-        <Button primary :disabled="busy || drawer === ''" @click="act('mode/start', { player_id: drawer, text: assignment })">{{ sketch.stage === 'draw' ? 'Andere tekenaar starten' : '1. Tekenen starten' }}</Button>
+        <Button primary :disabled="busy || !host.players.length || sketch.stage === 'draw' && open" @click="act('mode/start', { text: assignment })">{{ sketch.stage === 'draw' ? 'Tekenen opnieuw starten' : '1. Tekenen starten' }}</Button>
+        <Button :disabled="busy || host.players.length < 2" @click="act('mode/other')">Andere tekenaar loten</Button>
         <Button :disabled="busy" @click="act('mode/skip')">Tekening overslaan</Button>
       </div>
       <p v-if="sketch.stage === 'draw'" role="status">{{ sketch.drawer?.name }} tekent: <strong>{{ task }}</strong>{{ open ? '' : '. De tekentijd is voorbij; komt er niets binnen, start dan opnieuw.' }}</p>

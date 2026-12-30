@@ -15,6 +15,18 @@ const clock = (seconds, fallback) => {
   return { question_open: 1, question_ts: now, question_deadline: length > 0 ? now + length * 1000 : 0 };
 };
 
+// Het systeem loot de tekenaar: eerst wie het minst getekend heeft, en niet meteen dezelfde.
+// `drawn` onthoudt per spelsessie de beurten die echt gestart zijn.
+function draw({ quiz, db }, not) {
+  const all = db.prepare('SELECT id FROM players WHERE quiz_id=?').all(quiz.id).map(player => player.id);
+  const others = all.filter(id => id !== not);
+  const pool = others.length ? others : all;
+  const turns = id => (quiz.settings.drawn || []).filter(x => x === id).length;
+  const fewest = Math.min(...pool.map(turns));
+  const next = pool.filter(id => turns(id) === fewest);
+  return next.length ? next[crypto.randomInt(next.length)] : undefined;
+}
+
 function store(dataUrl) {
   const match = typeof dataUrl === 'string' && /^data:image\/png;base64,([A-Za-z0-9+/]+=*)$/.exec(dataUrl);
   const data = match && Buffer.from(match[1], 'base64');
@@ -49,7 +61,7 @@ export default {
   noPenalty: true, manualReveal: true,
   // Deze velden van de vraag blijven tot de onthulling weg bij iedereen.
   secret: ['text', 'image'],
-  explanation: 'De host wijst een tekenaar aan die als enige de opdracht ziet. De tekening komt op het grote scherm en de rest raadt. Eén goed antwoord is genoeg.',
+  explanation: 'Het systeem loot wie er tekent; alleen die ziet de opdracht. De tekening komt op het grote scherm en de rest raadt. Eén goed antwoord is genoeg.',
   guide: {
     fill: 'De geheime tekenopdracht, eventueel andere goede antwoorden, tekentijd, raadtijd en punten.',
     score: 'De host keurt elke gok goed of fout; wie goed raadt krijgt de punten.'
@@ -64,7 +76,7 @@ export default {
   answer(context) {
     const { quiz, question, player, payload, db } = context;
     const sketch = sketchOf(quiz, question);
-    if (sketch.stage === 'pick') return 'Wacht tot de host een tekenaar kiest.';
+    if (sketch.stage === 'pick') return 'Wacht tot de host het tekenen start.';
     if (sketch.stage === 'draw') return hand(context);
     if (player.id === sketch.drawer) return 'Als tekenaar raad je niet mee.';
     const guess = typeof payload?.text === 'string' ? payload.text.trim() : '';
@@ -90,7 +102,10 @@ export default {
   },
   reveal: publish,
   unpublished: context => !published(context),
-  onOpen({ quiz, question, setQ }) { save(quiz, setQ, { q: question.id, stage: 'pick' }); },
+  onOpen(context) {
+    const { quiz, question, setQ } = context;
+    save(quiz, setQ, { q: question.id, stage: 'pick', drawer: draw(context, quiz.settings.drawn?.at(-1)) });
+  },
   state({ quiz, question, state, forPlayer, db }) {
     if (!question) return {};
     const sketch = sketchOf(quiz, question);
@@ -98,22 +113,36 @@ export default {
     const drawer = sketch.drawer ? db.prepare('SELECT id, name FROM players WHERE id=?').get(sketch.drawer) || null : null;
     const out = { stage: sketch.stage, drawer, skipped: !!sketch.skipped };
     if (sketch.stage === 'guess' && sketch.image) out.image = sketch.image;
-    if (revealed || forPlayer && forPlayer === sketch.drawer) out.assignment = sketch.text || question.payload.text;
+    if (revealed || sketch.stage !== 'pick' && forPlayer && forPlayer === sketch.drawer) out.assignment = sketch.text || question.payload.text;
     if (revealed) out.winners = db.prepare('SELECT p.name FROM answers a JOIN players p ON p.id=a.player_id WHERE a.question_id=? AND a.score>0 ORDER BY p.name').all(question.id).map(row => row.name);
     return { sketch: out };
   },
   // Alleen voor de host: opdrachten om uit te kiezen.
   hostState: ({ questions }) => ({ prompts: [...new Set(questions.map(q => q.payload.text).filter(Boolean))] }),
   actions: {
-    start({ quiz, question, body, db, setQ }) {
+    start(context) {
+      const { quiz, question, body, db, setQ } = context;
       if (!question || quiz.phase !== 'question') return 'Geen tekening aan de beurt.';
       const sketch = sketchOf(quiz, question);
       if (sketch.stage === 'guess') return 'Er wordt al geraden.';
-      const player = db.prepare('SELECT id FROM players WHERE id=? AND quiz_id=?').get(body?.player_id ?? null, quiz.id);
-      if (!player) return 'Kies een tekenaar.';
+      // Is de gelote tekenaar intussen verwijderd (of kwam er eerst niemand), dan loot hij opnieuw.
+      const present = db.prepare('SELECT 1 FROM players WHERE id=? AND quiz_id=?').get(sketch.drawer ?? null, quiz.id);
+      const drawer = present ? sketch.drawer : draw(context, quiz.settings.drawn?.at(-1));
+      if (!drawer) return 'Er is nog niemand om te tekenen.';
       const assignment = typeof body.text === 'string' && body.text.trim() ? body.text.trim() : question.payload.text;
       if (assignment.length > 100) return 'De opdracht mag maximaal 100 tekens zijn.';
-      save(quiz, setQ, { q: question.id, stage: 'draw', drawer: player.id, text: assignment }, clock(question.payload.drawSeconds, DRAW_SECONDS));
+      // Na een verlopen tekentijd opnieuw starten is dezelfde beurt.
+      if (sketch.stage !== 'draw') quiz.settings.drawn = [...(quiz.settings.drawn || []), drawer];
+      save(quiz, setQ, { q: question.id, stage: 'draw', drawer, text: assignment }, clock(question.payload.drawSeconds, DRAW_SECONDS));
+    },
+    // De gelote tekenaar is er niet (of kan niet): de beurt vervalt en een ander wordt geloot.
+    other(context) {
+      const { quiz, question, setQ } = context;
+      if (!question || quiz.phase !== 'question') return 'Geen tekening aan de beurt.';
+      const sketch = sketchOf(quiz, question);
+      if (sketch.stage === 'guess') return 'Er wordt al geraden.';
+      if (sketch.stage === 'draw') quiz.settings.drawn = (quiz.settings.drawn || []).slice(0, -1);
+      save(quiz, setQ, { q: question.id, stage: 'pick', drawer: draw(context, sketch.drawer) }, { question_open: 1, question_deadline: 0 });
     },
     judge({ quiz, question, body, db }) {
       if (!question || sketchOf(quiz, question).stage !== 'guess') return 'Er zijn nog geen antwoorden.';

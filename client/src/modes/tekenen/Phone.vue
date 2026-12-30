@@ -27,7 +27,7 @@ const send = () => { if (guess.value.trim()) props.onSubmit({ text: guess.value.
       <button type="button" class="pub-action" :disabled="sending" @click="hand">Tekening klaar</button>
     </template>
     <template v-else>
-      <p v-if="!revealed && sketch.stage === 'pick'" class="sketch-status" role="status">De host kiest een tekenaar…</p>
+      <p v-if="!revealed && sketch.stage === 'pick'" class="sketch-status" role="status"><template v-if="artist">Jij gaat tekenen! Wacht op de host.</template><template v-else><strong>{{ sketch.drawer?.name }}</strong> gaat tekenen.</template></p>
       <p v-else-if="!revealed && sketch.stage === 'draw'" class="sketch-status" role="status"><strong>{{ sketch.drawer?.name }}</strong> is aan het tekenen.</p>
       <p v-if="revealed && sketch.skipped" class="sketch-status" role="status">Deze tekening is overgeslagen.</p>
       <img v-if="sketch.image" class="sketch-shown" :src="sketch.image" :alt="'Tekening van ' + (sketch.drawer?.name || 'de tekenaar')" />

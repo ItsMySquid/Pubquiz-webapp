@@ -414,10 +414,12 @@ test('acceptance 10 and legacy e2e: TEST00 imports and plays all six modes using
         continue;
       }
       if (round.type === 'tekenen') {
-        await act('mode/start', { player_id: players[0].player_id });
+        await act('mode/start');
         const answer = async (player, payload) => assert.equal((await call(null, '/api/answer', 'POST', { token: player.token, payload })).status, 200);
-        await answer(players[0], { image: 'data:image/png;base64,' + Buffer.from('\x89PNG\r\n\x1a\nnep', 'latin1').toString('base64') });
-        for (const player of players.slice(1)) await answer(player, { text: 'gok' });
+        const drawer = (await (await call(null, '/api/state/TEST00')).json()).sketch.drawer.id;
+        const artist = players.find(p => p.player_id === drawer);
+        await answer(artist, { image: 'data:image/png;base64,' + Buffer.from('\x89PNG\r\n\x1a\nnep', 'latin1').toString('base64') });
+        for (const player of players.filter(p => p !== artist)) await answer(player, { text: 'gok' });
         await act('close');
         for (const row of game.getAnswers(question.id)) await act('mode/judge', { answer_id: row.id, good: true });
         await act('mode/publish');

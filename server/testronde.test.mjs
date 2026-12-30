@@ -118,11 +118,15 @@ test('taxatie: geen namen bij de taxaties', async () => {
 test('tekenronde: de tekenaar telt niet mee; meme: iedereen binnen start de presentatie', async () => {
   const g = await game([{ type: 'tekenen', questions: [{ payload: { text: 'Een kat' } }] }]);
   await g.open();
-  await g.act('mode/start', { player_id: g.players[0].player_id });
-  await g.answer(0, { image: png });
-  await g.answer(1, { text: 'kat' });
+  await g.act('mode/start');
+  // Wie tekent is geloot: die tekent, de andere twee raden.
+  const drawer = (await g.view()).sketch.drawer.id;
+  const artist = g.players.findIndex(p => p.player_id === drawer);
+  const [one, two] = [0, 1, 2].filter(i => i !== artist);
+  await g.answer(artist, { image: png });
+  await g.answer(one, { text: 'kat' });
   assert.equal((await g.view()).question_open, true);
-  await g.answer(2, { text: 'hond' });
+  await g.answer(two, { text: 'hond' });
   const state = await g.view();
   assert.equal(state.question_open, false);
   assert.equal(state.phase, 'question');

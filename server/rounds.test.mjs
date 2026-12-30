@@ -34,13 +34,14 @@ async function call(cookie, url, method = 'GET', body) {
   return { status: res.status, data: await res.json().catch(() => null), cookie: res.headers.get('set-cookie')?.split(';')[0] };
 }
 
-async function start(type, payload, answer, email) {
+async function start(type, payload, answer, email, extra = []) {
   const host = await call(null, '/api/register', 'POST', { email, password: 'een-lang-wachtwoord', name: 'Host' });
   assert.equal(host.status < 300, true, JSON.stringify(host.data));
   db.prepare("UPDATE users SET role='maker' WHERE email=?").run(email);
   const quiz = (await call(host.cookie, '/api/admin/quizzes', 'POST', { title: type })).data;
   const round = (await call(host.cookie, `/api/admin/quiz/${quiz.id}/rounds`, 'POST', { type })).data;
   await call(host.cookie, `/api/admin/round/${round.id}/questions`, 'POST', { payload, answer });
+  for (const more of extra) await call(host.cookie, `/api/admin/round/${round.id}/questions`, 'POST', { payload: more });
   const session = (await call(host.cookie, `/api/admin/quiz/${quiz.id}/sessions`, 'POST', {})).data;
   const act = (action, body = {}) => call(host.cookie, `/api/admin/session/${session.id}/${action}`, 'POST', body);
   const code = (await call(host.cookie, `/api/admin/session/${session.id}`)).data?.state?.code ?? session.code;
@@ -246,16 +247,20 @@ async function sketchGame(email, payload = sketch[0]) {
   const game = await start('tekenen', payload, {}, email);
   const second = await game.join('Tweede'), third = await game.join('Derde');
   const first = (await game.hostView()).players[0];
-  return { ...game, first, second, third };
+  // De loting opnieuw doen tot de gewenste deelnemer aan de beurt is.
+  const pick = async id => {
+    for (let i = 0; i < 40 && (await game.state()).sketch.drawer?.id !== id; i++) await game.act('mode/other');
+    assert.equal((await game.state()).sketch.drawer.id, id);
+  };
+  return { ...game, first, second, third, pick };
 }
 
 test('tekenen: alleen de tekenaar en host kennen de opdracht, één goed antwoord is genoeg', async () => {
   const game = await sketchGame('tekenen@example.test');
   assert.equal((await game.send({ image: picture })).status, 400);
   assert.equal((await game.hostView()).extra.prompts[0], 'Een geheime tractor');
-  assert.equal((await game.act('mode/start', { player_id: 999999 })).status, 400);
-  assert.equal((await game.act('mode/start', { player_id: game.second.player_id })).status, 200);
-  assert.equal((await game.act('mode/start', { player_id: game.first.id })).status, 200);
+  await game.pick(game.first.id);
+  assert.equal((await game.act('mode/start')).status, 200);
   assert.doesNotMatch(JSON.stringify(await game.stateOf(game.second)), /tractor/i);
   assert.doesNotMatch(JSON.stringify(await game.stateOf()), /tractor/i);
   assert.equal((await game.state()).sketch.assignment, 'Een geheime tractor');
@@ -289,7 +294,8 @@ test('tekenen: alleen de tekenaar en host kennen de opdracht, één goed antwoor
 
 test('tekenen: na de tekentijd komt de tekening alsnog binnen, en overslaan kan altijd', async () => {
   const game = await sketchGame('tekentijd@example.test', { ...sketch[0], drawSeconds: 1 });
-  await game.act('mode/start', { player_id: game.first.id, text: 'Een boot' });
+  await game.pick(game.first.id);
+  await game.act('mode/start', { text: 'Een boot' });
   await new Promise(resolve => setTimeout(resolve, 2000));
   assert.equal((await game.state()).question_open, false);
   assert.equal((await game.send({ image: picture })).status, 200);
@@ -339,4 +345,40 @@ test('meme: verborgen tot de presentatie, punten pas bij toekennen en nooit dubb
   await game.act('mode/award', { answer_ids: [mine.id, other.id] });
   assert.equal((await game.state()).me.score, 10);
   assert.equal((await game.stateOf(second)).me.score, 10);
+});
+
+test('tekenen: het systeem loot de tekenaar, iedereen komt aan de beurt en nooit twee keer achter elkaar', async () => {
+  const game = await start('tekenen', sketch[0], {}, 'loting@example.test', Array(5).fill(sketch[0]));
+  await game.join('Tweede');
+  await game.join('Derde');
+  const turns = [];
+  for (let i = 0; i < 6; i++) {
+    const before = await game.hostView();
+    const drawer = before.state.sketch.drawer;
+    assert.ok(drawer, 'er is al een tekenaar geloot bij vraag ' + (i + 1));
+    assert.equal((await game.act('mode/start')).status, 200);
+    assert.equal((await game.state()).sketch.drawer.id, drawer.id);
+    turns.push(drawer.id);
+    await game.act('mode/skip');
+    if (i < 5) await game.act('next');
+  }
+  assert.equal(new Set(turns.slice(0, 3)).size, 3, 'eerste drie beurten: ' + turns);
+  assert.equal(new Set(turns.slice(3)).size, 3, 'volgende drie beurten: ' + turns);
+  turns.slice(1).forEach((id, i) => assert.notEqual(id, turns[i], 'twee keer achter elkaar: ' + turns));
+});
+
+test('tekenen: de opdracht blijft geheim tot de start, en een ander loten kan', async () => {
+  const game = await sketchGame('anders@example.test');
+  const drawer = async () => (await game.state()).sketch.drawer.id;
+  for (const player of [null, game.second, game.third]) assert.doesNotMatch(JSON.stringify(await game.stateOf(player)), /tractor/i);
+  assert.doesNotMatch(JSON.stringify(await game.state()), /tractor/i);
+  const first = await drawer();
+  assert.equal((await game.act('mode/other')).status, 200);
+  const next = await drawer();
+  assert.notEqual(next, first);
+  await game.act('mode/start');
+  assert.equal((await game.act('mode/other')).status, 200);
+  const state = await game.state();
+  assert.equal(state.sketch.stage, 'pick');
+  assert.notEqual(state.sketch.drawer.id, next);
 });
