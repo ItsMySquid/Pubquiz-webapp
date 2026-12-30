@@ -161,11 +161,12 @@ const aliasesStr = (arr?: string[]) => (arr || []).join(', ');
       <input v-model="p.category" placeholder="Categorie" class="w-full px-3 py-2 rounded-lg bg-panel2 border border-white/10" />
       <input v-model="p.title" placeholder="Titel / omschrijving" class="w-full px-3 py-2 rounded-lg bg-panel2 border border-white/10" />
       <div class="space-y-1">
+        <div class="flex gap-2 text-sm font-bold" aria-hidden="true"><span class="w-6"></span><span class="flex-1">Antwoord</span><span class="top10-alias">Ook goed (met komma's)</span></div>
         <div v-for="it in a.items" :key="it.rank" class="flex gap-2 items-center">
           <span class="w-6 text-neon font-bold">{{ it.rank }}</span>
-          <input v-model="it.text" placeholder="Antwoord" class="flex-1 px-3 py-2 rounded-lg bg-panel2 border border-white/10" />
+          <input v-model="it.text" :aria-label="'Antwoord op plek ' + it.rank" placeholder="Antwoord" class="flex-1 px-3 py-2 rounded-lg bg-panel2 border border-white/10" />
           <input :value="aliasesStr(it.aliases)" @input="it.aliases = ($event.target as HTMLInputElement).value.split(',').map(s => s.trim()).filter(Boolean)"
-            placeholder="aliassen" class="w-40 px-3 py-2 rounded-lg bg-panel2 border border-white/10 text-sm" />
+            :aria-label="'Ook goed voor plek ' + it.rank" placeholder="aliassen" class="w-40 px-3 py-2 rounded-lg bg-panel2 border border-white/10 text-sm" />
         </div>
       </div>
     </template>

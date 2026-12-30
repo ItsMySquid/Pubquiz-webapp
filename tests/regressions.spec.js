@@ -122,3 +122,24 @@ test('phone: after sending an answer the page is back at the top and dark all th
   await field.press('Enter');
   await expect.poll(() => page.evaluate(() => [window.scrollY, document.activeElement?.tagName])).toEqual([0, 'BODY']);
 });
+
+// Het aliasveld nam de hele rij in, waardoor het antwoord zelf niet in te vullen was.
+test('builder: every Top 10 place has a wide answer field next to the aliases', async ({ page }) => {
+  const items = Array.from({ length: 10 }, (_, i) => ({ rank: i + 1, text: 'Antwoord ' + (i + 1), aliases: [] }));
+  const design = { id: 1, title: 'Lijstjes', settings: {}, theme: {}, is_owner: true, collaborators: [], rounds: [{ id: 2, idx: 0, type: 'top10', title: 'Top 10', config: {}, questions: [{ id: 3, idx: 0, payload: { title: 'Snelste dieren', count: 10 }, answer: { items } }] }] };
+  await page.route('**/api/**', route => {
+    const url = new URL(route.request().url()).pathname;
+    const json = url === '/api/account' ? { user: { id: 1, name: 'A', role: 'maker' } } : url === '/api/modes' ? [{ id: 'top10', name: 'Top 10', status: 'actief', available: true }] : url === '/api/config' ? { name: 'Pubquiz' } : url === '/api/admin/quiz/1' ? design : url.startsWith('/api/admin') ? [] : {};
+    return route.fulfill({ json });
+  });
+  for (const width of [1440, 900]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/quiz/1');
+    await page.getByRole('button', { name: /^Vragen beheren/ }).click();
+    const answer = page.getByLabel('Antwoord op plek 1', { exact: true });
+    await expect(answer).toHaveValue('Antwoord 1');
+    const wide = await answer.boundingBox(), alias = await page.getByLabel('Ook goed voor plek 1', { exact: true }).boundingBox();
+    expect(wide.width).toBeGreaterThan(150);
+    expect(wide.width).toBeGreaterThan(alias.width);
+  }
+});
