@@ -27,6 +27,12 @@ export default {
     if (p.points !== undefined && (!Number.isFinite(p.points) || p.points < 0)) errors.push('Punten moeten een positief getal of nul zijn.');
     return errors;
   },
+  // Wat niet kan bestaan, mag ook je antwoord niet vastzetten.
+  check({ question, payload }) {
+    const p = question.payload;
+    if (['mc', 'boolean'].includes(p.kind)) return Number.isInteger(payload?.choice) && payload.choice >= 0 && payload.choice < (p.options?.length || 2) ? null : 'Kies een antwoord.';
+    return typeof payload?.text === 'string' && payload.text.trim() && payload.text.length <= 200 ? null : 'Typ een antwoord.';
+  },
   score({ question, answers, db }) {
     const p = question.payload, a = question.answer;
     const upd = db.prepare('UPDATE answers SET score=? WHERE id=?');

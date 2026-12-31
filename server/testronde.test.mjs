@@ -191,3 +191,20 @@ test('een ronde met spelregels (een lijst) is gewoon op te slaan', async () => {
   assert.equal((await call(host.cookie, `/api/admin/quiz/${quiz.id}`, 'PUT', { settings: { rules: 'Een\nTwee' } })).status, 200);
   assert.equal((await call(host.cookie, `/api/admin/quiz/${quiz.id}`, 'PUT', { settings: { rules: ['geen tekst'] } })).status, 400);
 });
+
+test('onzin wordt geweigerd en zet je antwoord niet vast', async () => {
+  const cases = [
+    ['general', { payload: { kind: 'mc', text: 'Welke?', options: ['a', 'b'] }, answer: { choice: 1 } }, [{ choice: 'nee' }, { choice: 7 }, {}, { choice: -1 }], { choice: 0 }],
+    ['general', { payload: { kind: 'open', text: 'Wat?' }, answer: { text: 'x' } }, [{}, { text: '  ' }, { text: 5 }], { text: 'iets' }],
+    ['funda', { payload: { title: 'Huis', options: ['100', '200', '300', '400'] }, answer: { choice: 1 } }, [{ choice: 'nee' }, { choice: 4 }, {}], { choice: 2 }],
+    ['funda', { payload: { title: 'Huis', free: true }, answer: { price: 100000 } }, [{}, { amount: 'veel' }, { amount: -5 }], { amount: 250000 }],
+    ['quotes', { payload: { quote: 'Q', options: ['An', 'Bo'] }, answer: { sender: 'An' } }, [{}, { sender: '' }, { sender: 7 }], { sender: 'Bo' }],
+  ];
+  for (const [type, question, junk, good] of cases) {
+    const g = await game([{ type, questions: [question] }]);
+    await g.open();
+    for (const body of junk) assert.equal((await g.answer(0, body)).status, 400, type + ' ' + JSON.stringify(body));
+    assert.equal((await g.view()).answer_count, 0, type);
+    assert.equal((await g.answer(0, good)).status, 200, type);
+  }
+});

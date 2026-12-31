@@ -162,6 +162,9 @@ app.post('/api/answer', (req, res) => {
     return res.json({ ok: true });
   }
 
+  const invalid = modes[round.type]?.check?.({ question, payload });
+  if (invalid) return res.status(400).json({ error: invalid });
+
   if (modes[round.type]?.final && db.prepare('SELECT 1 FROM answers WHERE question_id=? AND player_id=?').get(question.id, p.id)) {
     return res.status(400).json({ error: 'Je antwoord ligt al vast.' });
   }

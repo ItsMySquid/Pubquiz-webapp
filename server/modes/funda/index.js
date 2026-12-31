@@ -19,6 +19,11 @@ export default {
   },
   rules: ['Kies de juiste vraagprijs of doe een schatting.'],
   validate: ({ payload: p, answer: a }) => [...required(text(p.title), 'Vul een omschrijving van de woning in.'), ...required(p.free ? +a.price > 0 : Number.isFinite(+a.price) || Number.isInteger(a.choice), 'Vul de juiste prijs in.')],
+  check({ question, payload }) {
+    const options = question.payload.options;
+    if (options) return Number.isInteger(payload?.choice) && payload.choice >= 0 && payload.choice < options.length ? null : 'Kies een prijs.';
+    return Number.isFinite(payload?.amount) && payload.amount >= 0 ? null : 'Vul een bedrag in.';
+  },
   score({ question, answers, db }) {
     const p = question.payload, a = question.answer;
     const upd = db.prepare('UPDATE answers SET score=? WHERE id=?');

@@ -12,6 +12,9 @@ export default {
   verdict: ({ question, payload }) => ({ mine: payload?.sender || null, right: question.answer.sender }),
   rules: ['Kies de juiste afzender van de quote.'],
   validate: ({ payload: p, answer: a }) => [...required(text(p.quote), 'Vul de quote in.'), ...required(text(a.sender), 'Vul de juiste afzender in.')],
+  check({ payload }) {
+    return typeof payload?.sender === 'string' && payload.sender.trim() && payload.sender.length <= 100 ? null : 'Kies een naam.';
+  },
   score({ question, answers, db }) {
     const upd = db.prepare('UPDATE answers SET score=? WHERE id=?');
     for (const an of answers) upd.run(norm(an.payload.sender) === norm(question.answer.sender) ? question.payload.points ?? 10 : 0, an.id);
