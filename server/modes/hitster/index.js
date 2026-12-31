@@ -15,8 +15,9 @@ export default {
   initializeRound, nextQuestionIndex, isOver, finishes, state,
   verdict({ round, question, payload }) {
     const cards = (round.config.timeline || []).filter(card => card.q !== question.id), p = payload?.position, a = question.answer;
-    const where = !cards.length ? 'Op de tijdlijn' : p === 0 ? `Vóór ${cards[0].year}` : p >= cards.length ? `Na ${cards.at(-1).year}` : `Tussen ${cards[p - 1].year} en ${cards[p].year}`;
-    return { mine: Number.isInteger(p) ? where : null, right: `${a.year}: ${a.title}, ${a.artist}` };
+    // Wie niet antwoordde heeft geen plek; zonder deze controle crasht de hele app.
+    const where = !Number.isInteger(p) ? null : !cards.length ? 'Op de tijdlijn' : p === 0 ? `Vóór ${cards[0].year}` : p >= cards.length ? `Na ${cards.at(-1).year}` : `Tussen ${cards[p - 1].year} en ${cards[p].year}`;
+    return { mine: where, right: `${a.year}: ${a.title}, ${a.artist}` };
   },
   onOpen: ({ question, spotify }) => spotify.playQuestion(question.answer),
   // Goed geraden: het nummer blijft als achtergrondmuziek spelen. Anders stopt het.

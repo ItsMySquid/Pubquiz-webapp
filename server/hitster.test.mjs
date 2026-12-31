@@ -143,3 +143,10 @@ test('hitster: met shuffle komen de nummers in een andere volgorde, zonder shuff
   assert.deepEqual([...shuffled].sort(), [...made].sort(), 'elk nummer precies een keer');
   assert.notDeepEqual(shuffled, made);
 });
+
+test('hitster: wie niet antwoordde krijgt bij de onthulling gewoon de uitslag', async () => {
+  const { default: hitster } = await import('./modes/hitster/index.js');
+  const round = { config: { timeline: [{ year: 1980 }, { year: 2000 }] } }, question = { id: 1, answer: { year: 1990, title: 'T', artist: 'A' } };
+  for (const payload of [undefined, {}, { position: 'nee' }]) assert.equal(hitster.verdict({ round, question, payload }).mine, null);
+  assert.equal(hitster.verdict({ round, question, payload: { position: 1 } }).mine, 'Tussen 1980 en 2000');
+});
