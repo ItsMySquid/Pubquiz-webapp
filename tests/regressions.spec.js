@@ -209,3 +209,78 @@ for (const [type, field] of [['meme', 'image'], ['plaat', null], ['locatie', nul
     if (field) await expect(zone.getByLabel('Media-URL')).toHaveValue('/uploads/gesleept.png');
   });
 }
+
+// Nakijken voor de onthulling werd overschreven; daarna moet Fout ook echt Fout blijven.
+test('host: an open answer can be rejected after the reveal and shows as wrong', async ({ page }) => {
+  let phase = 'question', score = null;
+  const view = () => ({ id: 1, title: 'Quiz', code: 'ABC', status: phase, phase, question_open: phase === 'question' ? 1 : 0, design_id: 1,
+    state: { phase, status: phase, question_open: phase === 'question', players: [], scores: [] }, round: { type: 'general', config: {} },
+    question: { id: 1, payload: { kind: 'open', text: 'Wat?', points: 10 }, answer: { text: 'Goed antwoord' } },
+    players: [{ id: 5, name: 'Lange Naam' }], scores: [{ player_id: 5, score: score || 0 }], answers: [{ id: 9, player_id: 5, player_name: 'Lange Naam', payload: { text: 'iets anders' }, score }] });
+  await page.route('**/api/**', route => {
+    const url = new URL(route.request().url()).pathname;
+    if (url === '/api/admin/answer/9') { score = route.request().postDataJSON().score; return route.fulfill({ json: { ok: true } }); }
+    return route.fulfill({ json: url === '/api/account' ? { user: { id: 1, name: 'A', role: 'maker' } } : url === '/api/admin/session/1' ? view() : url === '/api/config' ? { name: 'Pubquiz' } : {} });
+  });
+  await page.goto('/host/1');
+  await expect(page.getByText('iets anders')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Afkeuren: Lange Naam' })).toHaveCount(0);
+  phase = 'reveal'; score = 10;
+  await expect(page.getByText('Goed +10')).toBeVisible();
+  await page.getByRole('button', { name: 'Afkeuren: Lange Naam' }).click();
+  await expect(page.getByRole('button', { name: 'Afkeuren: Lange Naam' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.host-answers .plate-status')).toHaveText('Fout');
+  expect(score).toBe(0);
+});
+
+// Telefoonbediening: gelijke antwoorden in een tik, en de grote knop wacht tot alles beoordeeld is.
+test('host phone: judge equal answers together and reject the rest before publishing', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  const answers = [{ id: 1, player_name: 'An', payload: { text: 'Fiets' }, score: null }, { id: 2, player_name: 'Bo', payload: { text: 'fiets!' }, score: null }, { id: 3, player_name: 'Cas', payload: { text: 'auto' }, score: null }];
+  const calls = [];
+  const view = () => ({ status: 'question', phase: 'question', title: 'Quiz', players: [1, 2, 3], answers, round: { type: 'plaat', title: 'Foto' },
+    question: { id: 1, payload: { points: 10 }, answer: { text: 'Een fiets' } }, state: { question_open: false, question_num: 1, question_count: 2 } });
+  await page.route('**/api/**', route => {
+    const url = new URL(route.request().url()).pathname;
+    if (url.endsWith('/mode/judge')) {
+      const body = route.request().postDataJSON(); calls.push(body);
+      for (const answer of answers) if (body.answer_ids.includes(answer.id)) answer.score = body.good ? 10 : 0;
+      return route.fulfill({ json: { ok: true } });
+    }
+    return route.fulfill({ json: url === '/api/account' ? { user: { id: 1, name: 'A', role: 'maker' } } : url === '/api/admin/session/1' ? view() : {} });
+  });
+  await page.goto('/host/1/telefoon');
+  await expect(page.getByRole('button', { name: 'Foto onthullen' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Goed: Fiets' }).click();
+  await page.getByRole('button', { name: 'Rest is fout (1)' }).click();
+  await expect(page.getByRole('button', { name: 'Fout: auto' })).toHaveAttribute('aria-pressed', 'true');
+  expect(calls).toEqual([{ answer_ids: [1, 2], good: true }, { answer_ids: [3], good: false }]);
+});
+
+test('host phone: after logging in you land on the page from the QR code', async ({ page }) => {
+  let user = null;
+  await page.route('**/api/**', route => {
+    const url = new URL(route.request().url()).pathname;
+    if (url === '/api/login') user = { id: 1, name: 'A', role: 'maker' };
+    return route.fulfill({ json: url === '/api/account' || url === '/api/login' ? { user } : url === '/api/admin/session/7' ? { status: 'lobby', phase: 'lobby', title: 'Quiz', players: [], answers: [], state: {} } : {} });
+  });
+  await page.goto('/host/7/telefoon');
+  await page.getByLabel('E-mail').fill('a@example.test');
+  await page.getByLabel('Wachtwoord').fill('test-wachtwoord-1');
+  await page.getByRole('button', { name: 'Inloggen' }).click();
+  await expect(page.getByRole('button', { name: 'Quiz starten' })).toBeVisible();
+});
+
+test('host phone: the Spotify setup fits a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await page.route('**/api/**', route => {
+    const url = new URL(route.request().url()).pathname;
+    return route.fulfill({ json: url === '/api/account' ? { user: { id: 1, name: 'A', role: 'maker' } }
+      : url === '/api/admin/session/1' ? { status: 'question', phase: 'question', title: 'Quiz', players: [], answers: [], round: { type: 'hitster', title: 'Hitster' }, question: { id: 1, payload: {}, answer: { year: 1975, title: 'Lied', artist: 'Band' } }, state: { question_open: true } }
+      : url.includes('spotify') ? { configured: false, connected: false, redirect_uri: 'https://strafrondje.voorbeeld.invalid/api/spotify/callback' } : {} });
+  });
+  await page.goto('/host/1/telefoon');
+  await expect(page.getByText('Muziek via Spotify')).toBeVisible();
+  await expect(page.locator('.hp code')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

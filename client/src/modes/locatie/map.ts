@@ -39,5 +39,5 @@ export function marker(point: Point, kind: 'mine' | 'truth' | 'guess', label = '
   return L.marker([point.lat, point.lng], { draggable, keyboard: draggable, icon: L.divIcon({ html: element, className: 'trip-icon', iconSize: [26, 26], iconAnchor: [13, 26] }), zIndexOffset: kind === 'truth' ? 1000 : 0 });
 }
 
-export const line = (from: Point, to: Point) => L.polyline([[from.lat, from.lng], [to.lat, to.lng]], { color: '#c7360a', weight: 3, dashArray: '2 8', interactive: false });
+export const line = (from: Point, to: Point, color = '#c7360a') => L.polyline([[from.lat, from.lng], [to.lat, to.lng]], { color, weight: 3, dashArray: '2 8', interactive: false });
 export { L };

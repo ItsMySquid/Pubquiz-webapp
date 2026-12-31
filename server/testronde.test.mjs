@@ -55,6 +55,7 @@ async function game(rounds, { names = ['An', 'Bo', 'Cas'], settings } = {}) {
     act: (action, body = {}) => call(host.cookie, `/api/admin/session/${session.id}/${action}`, 'POST', body),
     view: async i => (await call(null, `/api/state/${session.code}` + (i === undefined ? '' : '?token=' + players[i].token))).data,
     answer: (i, payload) => call(null, '/api/answer', 'POST', { token: players[i].token, payload }),
+    hostView: async () => (await call(host.cookie, `/api/admin/session/${session.id}`)).data,
     open: async () => { await call(host.cookie, `/api/admin/session/${session.id}/start`, 'POST', {}); await call(host.cookie, `/api/admin/session/${session.id}/next`, 'POST', {}); },
   };
 }
@@ -162,7 +163,7 @@ test('top 10: te laat kost een keer een leven, en een oud antwoord valt niet in 
   assert.equal(state.top10.turn_no, first + 1);
   assert.ok(state.question_deadline > Date.now() + 14000);
   assert.equal((await g.answer(0, { guess: 'Plek 1', turn: first })).status, 400, 'hoorde bij de vorige beurt');
-  assert.equal((await g.answer(0, { guess: 'Plek 1', turn: first + 1 })).status, 200);
+  assert.equal((await g.answer(0, { guess: 'iets als plek 1', turn: first + 1 })).status, 200);
   assert.equal((await g.view()).question_deadline, 0, 'de klok staat stil terwijl de host kijkt');
   await g.act('mode/judge', { action: 'approve', rank: 1 });
   assert.ok((await g.view()).question_deadline > Date.now() + 14000);
@@ -207,4 +208,31 @@ test('onzin wordt geweigerd en zet je antwoord niet vast', async () => {
     assert.equal((await g.view()).answer_count, 0, type);
     assert.equal((await g.answer(0, good)).status, 200, type);
   }
+});
+
+test('top 10: een exacte gok of alias wordt vanzelf goedgekeurd, twijfel gaat naar de host', async () => {
+  const items = [{ rank: 1, text: 'Franse frietjes', aliases: ['friet'] }, { rank: 2, text: 'Big Mac' }, { rank: 3, text: 'McFlurry' }];
+  const g = await game([{ type: 'top10', questions: [{ payload: { title: 'Lijst' }, answer: { items } }] }], { names: ['An'] });
+  await g.open();
+  assert.equal((await g.answer(0, { guess: 'Friet!' })).status, 200);
+  let state = await g.view();
+  assert.equal(state.top10.pending, null);
+  assert.deepEqual(state.top10.found.map(f => f.rank), [1]);
+  assert.match((await g.answer(0, { guess: 'franse frietjes' })).data.error, /al op het bord/);
+  assert.equal((await g.answer(0, { guess: 'bigmak' })).status, 200);
+  assert.equal((await g.view()).top10.pending.guess, 'bigmak');
+});
+
+test('raad de plaat: exacte antwoorden staan alvast goed, zonder dat de telefoon het merkt, en de rest kan in een keer', async () => {
+  const g = await game([{ type: 'plaat', questions: [plate] }]);
+  await g.open();
+  await g.answer(0, { text: 'een fiets!' });
+  await g.answer(1, { text: 'auto' });
+  assert.equal((await g.view(0)).me.score, 0);
+  await g.answer(2, { text: 'boot' });
+  await g.act('close');
+  let answers = (await g.hostView()).answers;
+  assert.deepEqual(answers.map(a => a.score), [10, null, null]);
+  await g.act('mode/judge', { answer_ids: answers.slice(1).map(a => a.id), good: false });
+  assert.deepEqual((await g.hostView()).answers.map(a => a.score), [10, 0, 0]);
 });

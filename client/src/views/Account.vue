@@ -14,7 +14,8 @@ async function submit() {
   try {
     account.value = (await request('POST', registering.value ? '/api/register' : '/api/login', { name: name.value, email: email.value, password: password.value })).user;
     password.value = '';
-    await router.push('/quizzen');
+    const next = String(router.currentRoute.value.query.verder || '');
+    await router.push(next.startsWith('/') && !next.startsWith('//') ? next : '/quizzen');
   } catch (err: any) { error.value = err.message; }
   finally { busy.value = false; }
 }

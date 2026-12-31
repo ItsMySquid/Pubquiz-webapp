@@ -7,9 +7,12 @@ const p = computed(() => props.question?.payload || {});
 const truth = computed(() => props.question?.answer);
 const guesses = computed<any[]>(() => props.state?.locatie?.guesses || []);
 const box = ref<HTMLElement | null>(null);
-// Eerst de echte plek, even later pas de voorspellingen.
-const shown = ref(false);
-let map: ReturnType<typeof createMap> | undefined, layer: any, timer: ReturnType<typeof setTimeout>;
+// Eerst valt de echte plek, daarna de pins een voor een van ver naar dichtbij; de lijst vult mee.
+const colors = ['#e6194b', '#f58231', '#d4a000', '#3cb44b', '#0fa3b1', '#4363d8', '#911eb4', '#c2187a', '#8d5524', '#4b5563'];
+const color = (i: number) => colors[i % colors.length];
+// De dichtstbijzijnde staat vooraan en komt dus als laatste op de kaart.
+const wait = (i: number) => (1.2 + (guesses.value.length - 1 - i) * Math.min(0.35, 3.5 / guesses.value.length)).toFixed(2) + 's';
+let map: ReturnType<typeof createMap> | undefined, layer: any;
 function fit(points: any[]) {
   if (points.length > 1) map!.fitBounds(L.latLngBounds(points.map(x => [x.lat, x.lng])), { padding: [70, 70], maxZoom: 13, animate: false });
   else map!.setView([points[0].lat, points[0].lng], 9, { animate: false });
@@ -17,14 +20,19 @@ function fit(points: any[]) {
 function draw() {
   if (!map || !truth.value) return;
   layer.clearLayers();
-  if (shown.value) for (const guess of guesses.value) {
-    line(guess, truth.value).addTo(layer);
-    marker(guess, 'guess').addTo(layer);
-  }
+  // Meteen op alle punten inzoomen: de kaart verspringt dan niet meer halverwege.
+  fit([truth.value, ...guesses.value]);
   marker(truth.value, 'truth', truth.value.name || '').addTo(layer);
-  fit(shown.value ? [truth.value, ...guesses.value] : [truth.value]);
+  guesses.value.forEach((guess, i) => {
+    const path = line(guess, truth.value, color(i)).addTo(layer).getElement() as SVGElement | undefined;
+    path?.classList.add('trip-line');
+    path?.style.setProperty('--wait', wait(i));
+    const pin = marker(guess, 'guess').addTo(layer).getElement()?.firstElementChild as HTMLElement | undefined;
+    pin?.style.setProperty('--wait', wait(i));
+    if (pin) pin.style.background = color(i);
+  });
 }
-function close() { clearTimeout(timer); map?.remove(); map = undefined; shown.value = false; }
+function close() { map?.remove(); map = undefined; }
 watch(() => props.revealed && !!truth.value, async on => {
   close();
   if (!on) return;
@@ -32,7 +40,6 @@ watch(() => props.revealed && !!truth.value, async on => {
   map = createMap(box.value!, p.value.area, false);
   layer = L.layerGroup().addTo(map);
   draw();
-  timer = setTimeout(() => { shown.value = true; draw(); }, 1800);
 }, { immediate: true });
 // De stand ververst elke paar tellen; alleen opnieuw tekenen als er echt iets verandert.
 watch(() => JSON.stringify([truth.value, guesses.value]), draw);
@@ -49,11 +56,11 @@ onUnmounted(close);
       <div ref="box" class="trip-map"></div>
       <aside class="trip-board">
         <h2>{{ truth?.name || 'Hier waren we' }}</h2>
-        <ol v-if="shown && guesses.length">
-          <li v-for="(guess, i) in guesses.slice(0, 8)" :key="i"><span>{{ i + 1 }}.</span><small>{{ kmLabel(guess.km) }}</small><strong>+{{ guess.points }}</strong></li>
+        <ol v-if="guesses.length">
+          <li v-for="(guess, i) in guesses.slice(0, 8)" :key="i" :style="{ '--wait': wait(i) }"><span>{{ i + 1 }}.</span><i :style="{ background: color(i) }" aria-hidden="true" /><small>{{ kmLabel(guess.km) }}</small><strong>+{{ guess.points }}</strong></li>
         </ol>
-        <p v-else-if="shown">Niemand heeft een pin gezet.</p>
-        <p v-if="shown && guesses.length > 8">En nog {{ guesses.length - 8 }} verder weg.</p>
+        <p v-else>Niemand heeft een pin gezet.</p>
+        <p v-if="guesses.length > 8">En nog {{ guesses.length - 8 }} verder weg.</p>
       </aside>
     </div>
   </div>

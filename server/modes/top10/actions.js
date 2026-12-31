@@ -1,4 +1,4 @@
-import { norm } from '../shared.js';
+import { exact, norm } from '../shared.js';
 
 export const TURN_SECONDS = 15;
 const clock = () => ({ question_ts: Date.now(), question_deadline: Date.now() + TURN_SECONDS * 1000 });
@@ -39,7 +39,8 @@ export function initializeQuestion({ quiz, db, getScores, getPlayers, setQ }) {
 }
 
 // ----- Top 10: beurtgebaseerd -----
-export function answer({ quiz, player, payload, question, db, setQ }) {
+export function answer(context) {
+  const { quiz, player, payload, question, db, setQ } = context;
   const s = quiz.settings, g = s.top10;
   if (!g || g.done) return 'Ronde afgelopen';
   if (g.order[g.turn] !== player.id) return 'Niet jouw beurt';
@@ -50,10 +51,13 @@ export function answer({ quiz, player, payload, question, db, setQ }) {
   const same = text => norm(text) === norm(guess);
   const prev = db.prepare('SELECT payload FROM answers WHERE question_id=? AND player_id=?').get(question.id, player.id);
   if (prev && (JSON.parse(prev.payload).guesses || []).some(same)) return 'Die heb je al geprobeerd';
-  if (g.found.some(f => same(f.text))) return 'Die staat al op het bord';
+  const item = (question.answer?.items || []).find(i => exact(guess, [i.text, ...(i.aliases || [])]));
+  if (g.found.some(f => same(f.text) || f.rank === item?.rank)) return 'Die staat al op het bord';
   // gok gaat naar de host voor beoordeling
   g.pending = { player_id: player.id, name: player.name, guess };
   setQ(quiz, { settings: JSON.stringify(s), question_deadline: 0 });
+  // Klopt de gok precies, dan hoeft de host niets te doen.
+  if (item) judge({ ...context, body: { action: 'approve', rank: item.rank } });
 }
 
 // Top 10: host beoordeelt een gok — goed = kies plek, fout = leven kwijt

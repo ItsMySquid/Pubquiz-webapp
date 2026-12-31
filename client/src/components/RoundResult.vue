@@ -25,7 +25,7 @@ const me = computed(() => result.value.me);
         <p class="rr-big">+{{ me.points }}</p>
         <p>{{ me.points === 1 ? 'punt' : 'punten' }} in deze ronde</p>
       </template>
-      <p class="rr-place"><strong>{{ me.rank }}e</strong> van {{ state.players.length }}, {{ me.total }} {{ me.total === 1 ? 'punt' : 'punten' }} in totaal</p>
+      <p v-if="result.next !== 'einde'" class="rr-place"><strong>{{ me.rank }}e</strong> van {{ state.players.length }}, {{ me.total }} {{ me.total === 1 ? 'punt' : 'punten' }} in totaal</p>
       <p class="rr-wait" role="status">Wacht op de host.</p>
     </template>
     <template v-else>

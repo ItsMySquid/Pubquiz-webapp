@@ -13,7 +13,7 @@ defineProps<{ items: { text: string; good: boolean | null; count: number }[]; fr
 <style>
 .bubbles { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: .55em; margin: 0; padding: 0; list-style: none; min-width: 0; min-height: 0; }
 .bubbles li { display: flex; align-items: baseline; gap: .4em; max-width: 100%; padding: .3em .8em .35em; border-radius: 1.1em 1.1em 1.1em .25em; background: #fbeeda; color: #2b1b12; font-weight: 700; line-height: 1.2; box-shadow: 0 10px 18px -12px #000d; overflow-wrap: anywhere; }
-.bubbles li span { min-width: 0; }
+.bubbles li span { min-width: 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .bubbles li.good { background: #17693a; color: #fff; }
 .bubbles li.bad { background: #cdbfa6; }
 .bubbles li i { font-style: normal; }

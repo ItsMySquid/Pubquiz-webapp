@@ -31,6 +31,15 @@ const network = () => { offline.value = !navigator.onLine; };
 const phase = computed(() => current.value?.phase);
 const verdict = computed(() => session.value && phase.value === 'reveal' ? current.value?.verdict : null);
 // Een speelveldmodus krijgt ook op de telefoon het hele scherm, warm en donker zolang de maker niets koos.
+// De telefoon verklapt de uitslag niet voordat het grote scherm de winnaar heeft onthuld.
+const suspense = ref(false);
+let reveal: ReturnType<typeof setTimeout>;
+watch(() => phase.value, now => {
+  clearTimeout(reveal);
+  suspense.value = now === 'finished';
+  if (suspense.value) reveal = setTimeout(() => suspense.value = false, 8500);
+}, { immediate: true });
+onUnmounted(() => clearTimeout(reveal));
 const game = computed(() => !!session.value && phase.value !== 'round_end' && onBoard(current.value));
 const colors = computed(() => modes[current.value?.round?.type]?.colors || ['#1a100b', '#2b1b12']);
 const people = computed(() => current.value?.round?.config?.people?.length ? current.value.round.config.people : (current.value?.players || []).map((p: any) => p.name));
@@ -111,6 +120,7 @@ onUnmounted(() => { leave(); window.removeEventListener('online', network); wind
           <p>Wacht op de host.</p>
         </Outcome>
       </template>
+      <div v-else-if="phase === 'finished' && suspense" class="card phone-suspense" role="status"><h2>En de winnaar is…</h2><p>Kijk naar het grote scherm.</p></div>
       <template v-else-if="phase === 'scoreboard' || phase === 'finished'">
         <h2 class="phone-title">{{ phase === 'finished' ? 'Einde van de quiz' : 'Tussenstand' }}</h2>
         <template v-for="mine in current.scores.filter((s: any) => s.player_id === session.player_id)" :key="mine.player_id">

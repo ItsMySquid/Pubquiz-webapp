@@ -21,6 +21,7 @@ const router = createRouter({
     { path: '/beheer', component: () => import('./views/Beheer.vue'), meta: { private: true, maker: true } },
     { path: '/quiz/:id', component: () => import('./views/Builder.vue'), meta: { private: true } },
     { path: '/host/:sessie', component: () => import('./views/Host.vue'), meta: { private: true } },
+    { path: '/host/:sessie/telefoon', component: () => import('./views/HostPhone.vue'), meta: { private: true, fullscreen: true } },
     { path: '/scherm/:code', component: () => import('./views/Screen.vue'), meta: { fullscreen: true } },
     { path: '/speel/:code', component: () => import('./views/Player.vue'), meta: { fullscreen: true } },
     { path: '/admin', redirect: '/quizzen' },
@@ -32,7 +33,7 @@ const router = createRouter({
 });
 router.beforeEach(async to => {
   try { await refreshAccount(); } catch { account.value = null; }
-  if (to.meta.private && !account.value) return '/inloggen';
+  if (to.meta.private && !account.value) return { path: '/inloggen', query: { verder: to.fullPath } };
   if (to.meta.maker && account.value.role !== 'maker') return '/quizzen';
 });
 createApp(App).use(router).mount('#app');

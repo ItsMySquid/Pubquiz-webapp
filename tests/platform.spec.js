@@ -156,7 +156,8 @@ test('platform: create account and quiz in builder, play two rounds with screen 
   await host.getByRole('button', { name: 'Volgende stap', exact: true }).click();
   await expect(phones[0].getByRole('heading', { name: /zit erop$/ })).toBeVisible();
   await host.getByRole('button', { name: 'Volgende stap', exact: true }).click();
-  await expect(phones[0].getByRole('heading', { name: 'Einde van de quiz', exact: true })).toBeVisible();
+  await expect(phones[0].getByText('En de winnaar is…')).toBeVisible();
+  await expect(phones[0].getByRole('heading', { name: 'Einde van de quiz', exact: true })).toBeVisible({ timeout: 15000 });
   await expect(phones[0].getByText('Jij mag 3 shotjes uitdelen!', { exact: true })).toBeVisible();
   await expect(phones[1].getByText('Jij mag 2 shotjes uitdelen!', { exact: true })).toBeVisible();
   for (const phone of phones) await expect(phone.getByRole('list', { name: 'Podium' })).toContainText('Team A');

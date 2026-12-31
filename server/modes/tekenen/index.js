@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { required, text } from '../shared.js';
+import { exact, required, text } from '../shared.js';
 
 const DRAW_SECONDS = 90, GUESS_SECONDS = 45, MAX_IMAGE = 2 * 1024 * 1024;
 const uploads = () => path.join(process.env.DATA_DIR || fileURLToPath(new URL('../../', import.meta.url)), 'uploads');
@@ -81,7 +81,10 @@ export default {
     if (player.id === sketch.drawer) return 'Als tekenaar raad je niet mee.';
     const guess = typeof payload?.text === 'string' ? payload.text.trim() : '';
     if (!guess || guess.length > 100) return 'Typ wat je ziet, in maximaal 100 tekens.';
-    const added = db.prepare('INSERT OR IGNORE INTO answers (quiz_id,question_id,player_id,payload) VALUES (?,?,?,?)').run(quiz.id, question.id, player.id, JSON.stringify({ text: guess }));
+    // Aliassen horen bij de opdracht van de vraag, niet bij een eigen opdracht van de host.
+    const task = sketch.text || question.payload.text;
+    const score = exact(guess, [task, ...(task === question.payload.text ? question.answer?.aliases || [] : [])]) ? question.payload.points ?? 10 : null;
+    const added = db.prepare('INSERT OR IGNORE INTO answers (quiz_id,question_id,player_id,payload,score) VALUES (?,?,?,?,?)').run(quiz.id, question.id, player.id, JSON.stringify({ text: guess }), score);
     if (!added.changes) return 'Je antwoord ligt al vast.';
   },
   // Is de tekentijd om of sloot de host, dan stuurt de telefoon alsnog wat er op papier staat.
@@ -148,8 +151,9 @@ export default {
       if (!question || sketchOf(quiz, question).stage !== 'guess') return 'Er zijn nog geen antwoorden.';
       if (typeof body?.good !== 'boolean') return 'Kies goedkeuren of afkeuren.';
       const points = body.good ? question.payload.points ?? 10 : 0;
-      const changed = db.prepare('UPDATE answers SET score=? WHERE id=? AND question_id=?').run(points, body.answer_id, question.id);
-      if (!changed.changes) return 'Dit antwoord hoort niet bij deze tekening.';
+      const update = db.prepare('UPDATE answers SET score=? WHERE id=? AND question_id=?');
+      const changed = [body.answer_ids || body.answer_id].flat().filter(Number.isInteger).map(id => update.run(points, id, question.id).changes);
+      if (!changed.some(Boolean)) return 'Dit antwoord hoort niet bij deze tekening.';
     },
     publish,
     skip({ quiz, question, db, setQ }) {

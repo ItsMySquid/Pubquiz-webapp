@@ -1,4 +1,4 @@
-import { required, text } from '../shared.js';
+import { exact, required, text } from '../shared.js';
 
 const published = ({ quiz, question }) => !!quiz.settings.published?.includes(question.id);
 
@@ -28,7 +28,9 @@ export default {
   answer({ quiz, question, player, payload, db }) {
     const guess = typeof payload?.text === 'string' ? payload.text.trim() : '';
     if (!guess || guess.length > 100) return 'Typ wat je ziet, in maximaal 100 tekens.';
-    const added = db.prepare('INSERT OR IGNORE INTO answers (quiz_id,question_id,player_id,payload) VALUES (?,?,?,?)').run(quiz.id, question.id, player.id, JSON.stringify({ text: guess }));
+    // Precies goed staat alvast goed; de host kan het nog omdraaien en deelnemers zien het pas na publiceren.
+    const score = exact(guess, [question.answer.text]) ? question.payload.points ?? 10 : null;
+    const added = db.prepare('INSERT OR IGNORE INTO answers (quiz_id,question_id,player_id,payload,score) VALUES (?,?,?,?,?)').run(quiz.id, question.id, player.id, JSON.stringify({ text: guess }), score);
     if (!added.changes) return 'Je antwoord ligt al vast.';
   },
   score() {},
@@ -49,8 +51,9 @@ export default {
       if (quiz.question_open && quiz.phase === 'question') return 'Sluit eerst de inzendingen.';
       if (typeof body?.good !== 'boolean') return 'Kies goedkeuren of afkeuren.';
       const points = body.good ? question.payload.points ?? 10 : 0;
-      const changed = db.prepare('UPDATE answers SET score=? WHERE id=? AND question_id=?').run(points, body.answer_id, question.id);
-      if (!changed.changes) return 'Deze inzending hoort niet bij deze foto.';
+      const update = db.prepare('UPDATE answers SET score=? WHERE id=? AND question_id=?');
+      const changed = [body.answer_ids || body.answer_id].flat().filter(Number.isInteger).map(id => update.run(points, id, question.id).changes);
+      if (!changed.some(Boolean)) return 'Deze inzending hoort niet bij deze foto.';
     },
     publish({ quiz, question, db, setQ }) {
       if (!question || quiz.phase !== 'reveal') return 'Onthul eerst de foto.';

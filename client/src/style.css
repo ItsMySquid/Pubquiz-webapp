@@ -118,6 +118,22 @@ dialog::backdrop { background: var(--overlay); }
 .layout-full img, .layout-full video { width: 100%; max-height: 510px; object-fit: cover; }
 .phone-root { min-height: 100dvh; background: var(--quiz-bg); color: var(--quiz-text); font-family: var(--font-body); }
 .phone-root .page { max-width: 620px; padding: 1rem; }
+/* Hostbediening: compacte regels, ook met twintig deelnemers. */
+.host-actions { position: sticky; top: 0; z-index: 20; background: var(--bg, #f5f4f2); padding: .6rem 0; align-items: center; }
+.host-actions .host-end { margin-left: auto; }
+.host-qr { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; overflow-wrap: anywhere; }
+.host-qr img { width: 11rem; height: 11rem; }
+.host-solution { font-size: 1.3rem; font-weight: 800; }
+.host-answers, .host-players { list-style: none; margin: 0; padding: 0; max-height: 28rem; overflow-y: auto; }
+.host-answers li, .host-players li { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; border-top: 1px solid var(--border); }
+.host-answers li > div, .host-players li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.host-answers li > div span { display: block; opacity: .75; }
+.host-answers img { max-width: 6rem; border-radius: 6px; }
+.judge { width: 2.4rem; height: 2.4rem; flex: none; border: 1px solid var(--border); border-radius: var(--radius); font-weight: 900; font-size: 1.1rem; background: #fff; color: #1a1a1a; cursor: pointer; }
+.judge.good[aria-pressed=true] { background: #15803d; border-color: #15803d; color: #fff; }
+.judge.bad[aria-pressed=true] { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.host-top10 { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .4rem; }
+.host-top10 .wide { grid-column: 1 / -1; }
 .host-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .55fr); gap: 1rem; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
 .logo { max-width: 140px; max-height: 48px; object-fit: contain; }
